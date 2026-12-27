@@ -1269,7 +1269,7 @@ function addUprightHairless(g, style, o) {
 /* ================================================================== */
 /*  Side-view primitives                                              */
 /* ================================================================== */
-const SIDE_GROUND = 27.2;
+const SIDE_GROUND = 28.2;
 
 function sideFinish(g, style, o) {
   const p = style.pal;
@@ -1288,40 +1288,97 @@ function sideFinish(g, style, o) {
   return g;
 }
 
-function drawSideLeg(g, style, x, topY, footY, opts = {}) {
-  const p = style.pal, far = !!opts.far;
-  const w = opts.width || 2.35;
-  const col = far ? p.shade : p.base;
-  const pc = far ? p.shade : p.paw;
-  const lx = x + (opts.dx || 0);
-  g.ellipse(lx, (topY + footY) / 2, w / 2 + 0.55, (footY - topY) / 2 + 0.9, col);
-  g.ellipse(lx + 0.75, footY, w / 2 + 0.85, 1.32, pc);
-  if (!far) {
-    for (let y = Math.round(topY + 1); y <= Math.round(footY - 0.4); y++) {
-      const bx = Math.round(lx - w / 2);
-      if (bx < 0 || y < 0 || bx >= SIZE || y >= SIZE) continue;
-      const i = y * SIZE + bx;
-      if (g.mask[i] && g.col[i] !== p.outline) g.col[i] = p.shade;
-    }
-    if (opts.toe !== false) pixelSafe(g, lx + 1.45, footY + 0.35, p.shade);
+function mixHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ar = (pa >> 16) & 255, ag = (pa >> 8) & 255, ab = pa & 255;
+  const br = (pb >> 16) & 255, bg = (pb >> 8) & 255, bb = pb & 255;
+  const r = Math.round(ar + (br - ar) * t), g = Math.round(ag + (bg - ag) * t), bl = Math.round(ab + (bb - ab) * t);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
+function drawLimbSegment(g, x1, y1, x2, y2, r, col) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.max(1, Math.ceil(len * 2));
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    g.ellipse(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, r, r * 0.96, col);
   }
+}
+
+/**
+ * A single side-view leg with a readable joint bend and a rounded, toed paw.
+ * `bend` pulls the paw backwards/up under the body during the swing phase.
+ */
+function drawSideLeg(g, style, x, topY, footY, opts = {}) {
+  const p = style.pal, far = !!opts.far, kind = opts.kind || 'front';
+  const w = opts.width || 2.3;
+  const col = far ? mixHex(p.shade, p.outline, 0.05) : p.base;
+  const pc = far ? mixHex(p.paw, p.shade, 0.30) : p.paw;
+  const dark = far ? mixHex(p.shade, p.outline, 0.35) : p.shade;
+  const lx = x + (opts.dx || 0);
+  const len = Math.max(2.4, footY - topY);
+  const bend = opts.bend || 0;
+  let pawX;
+  if (kind === 'hind') {
+    // digitigrade hind leg: haunch -> knee -> hock -> paw
+    const kneeX = lx + 0.35 + bend * 0.15, kneeY = topY + len * 0.46;
+    const hockX = lx - 0.5 + bend * 0.55, hockY = topY + len * 0.70;
+    pawX = lx + 0.15 + bend;
+    g.ellipse(lx - 0.05, topY + len * 0.20, w * 0.54 + 0.62, len * 0.30 + 0.5, col);
+    drawLimbSegment(g, lx + 0.1, topY + len * 0.34, kneeX, kneeY, w * 0.36, col);
+    drawLimbSegment(g, kneeX, kneeY, hockX, hockY, w * 0.32, col);
+    drawLimbSegment(g, hockX, hockY, pawX, footY - 0.4, w * 0.30, col);
+    g.ellipse(kneeX, kneeY, w * 0.40, w * 0.38, col);
+    g.ellipse(hockX, hockY, w * 0.38, w * 0.36, col);
+  } else {
+    // front leg: shoulder -> elbow -> wrist -> paw
+    const elbowX = lx - 0.35 + bend * 0.18, elbowY = topY + len * 0.50;
+    const wristX = lx + 0.15 + bend * 0.70, wristY = topY + len * 0.80;
+    pawX = lx + 0.35 + bend;
+    g.ellipse(lx, topY + len * 0.18, w * 0.52 + 0.36, len * 0.25 + 0.45, col);
+    drawLimbSegment(g, lx, topY + len * 0.30, elbowX, elbowY, w * 0.35, col);
+    drawLimbSegment(g, elbowX, elbowY, wristX, wristY, w * 0.30, col);
+    drawLimbSegment(g, wristX, wristY, pawX, footY - 0.4, w * 0.29, col);
+    g.ellipse(elbowX, elbowY, w * 0.39, w * 0.37, col);
+  }
+  // paw block with a small toe notch
+  const pawXc = pawX + (kind === 'front' ? 0.55 : 0.45);
+  g.ellipse(pawXc, footY, w * 0.42 + 0.44, 0.98, pc);
+  g.ellipse(pawXc - w * 0.08, footY - 0.20, w * 0.40 + 0.26, 0.76, pc);
+  if (!far) {
+    // soft shading along the back of the leg and the paw underside
+    const lowerX = kind === 'hind' ? lx - 0.5 : lx - 0.35;
+    for (let y = Math.round(topY + len * 0.58); y <= Math.round(footY - 0.2); y++) {
+      const k = (y - (topY + len * 0.58)) / Math.max(1, len * 0.42);
+      const sx = Math.round(lowerX + (pawX - lowerX) * k - w * 0.28);
+      if (sx < 0 || y < 0 || sx >= SIZE || y >= SIZE) continue;
+      const i = y * SIZE + sx;
+      if (g.mask[i] && g.col[i] !== p.outline) g.col[i] = dark;
+    }
+    if (opts.toe !== false) {
+      pixelSafe(g, pawXc + 0.9, footY + 0.45, dark);
+      pixelSafe(g, pawXc - 0.2, footY + 0.95, dark);
+    }
+  }
+  return pawXc;
 }
 
 function sideStandGeo(style, o = {}) {
   const stretch = o.stretch || 1, squash = o.squash || 1;
-  const rx = style.bRx * 1.14 * stretch, ry = style.bRy * 0.94 * squash;
-  const cx = 13.6 + (o.bodyDx || 0), cy = 19.3 + (o.bodyDy || 0);
+  const rx = style.bRx * 1.08 * stretch, ry = style.bRy * 0.88 * squash;
+  const cx = 13.4 + (o.bodyDx || 0), cy = 17.0 + (o.bodyDy || 0);
   const shapes = [
     { cx: cx - rx * 0.52, cy: cy + ry * 0.06, rx: rx * 0.60, ry: ry * 0.98 },
-    { cx: cx - rx * 0.02, cy: cy, rx: rx * 0.88, ry: ry * 0.90 },
-    { cx: cx + rx * 0.54, cy: cy + ry * 0.02, rx: rx * 0.55, ry: ry * 0.90 },
+    { cx: cx - rx * 0.02, cy, rx: rx * 0.86, ry: ry * 0.90 },
+    { cx: cx + rx * 0.56, cy: cy + ry * 0.02, rx: rx * 0.52, ry: ry * 0.92 },
   ];
-  const coatEl = { cx: cx - rx * 0.02, cy, rx: rx * 1.16, ry: ry * 1.0 };
+  const coatEl = { cx: cx - rx * 0.02, cy, rx: rx * 1.14, ry: ry * 1.0 };
+  // Hind pair sits near the rump, the front pair near the chest, evenly spaced along the belly.
   const legs = {
-    nf: { far: false, width: 2.35, x: cx + rx * 0.56 + 0.4 },
-    ff: { far: true, width: 2.25, x: cx + rx * 0.50 - 2.1 },
-    nh: { far: false, width: 2.6, x: cx - rx * 0.44 + 0.9 },
-    fh: { far: true, width: 2.45, x: cx - rx * 0.50 - 1.2 },
+    fh: { far: true, width: 1.65, kind: 'hind', x: cx - rx * 1.00 },
+    nh: { far: false, width: 2.0, kind: 'hind', x: cx - rx * 0.28 },
+    ff: { far: true, width: 1.55, kind: 'front', x: cx + rx * 0.28 },
+    nf: { far: false, width: 1.95, kind: 'front', x: cx + rx * 1.00 },
   };
   return { cx, cy, rx, ry, shapes, coatEl, legs };
 }
@@ -1330,26 +1387,23 @@ function renderSideStand(style, o = {}) {
   const g = new Grid();
   const geo = sideStandGeo(style, o);
   const { cx, cy, rx, ry, shapes, coatEl } = geo;
+  const hRx = style.hRx * 0.99 * (o.headRxK || 1), hRy = style.hRy * 0.96 * (o.headRyK || 1);
   const head = {
-    cx: 22.2 + (o.headDx || 0), cy: 11.8 + (o.headDy || 0),
-    rx: style.hRx * 0.98 * (o.headRxK || 1), ry: style.hRy * 0.94 * (o.headRyK || 1),
+    cx: cx + rx * 1.14 + (o.headDx || 0),
+    cy: cy - ry * 1.02 - 0.15 + (o.headDy || 0),
+    rx: hRx, ry: hRy,
   };
   if (o.tailKind) drawTailOn(g, style, sideTailStanding(style, { cx, cy, rx, ry }, o.tailKind, o.tailSway || 0));
   const legs = o.legs || {};
-  const top = cy + ry * 0.42;
-  for (const k of ['fh', 'ff']) {
+  const top = cy + ry * 0.72;
+  // Far legs first, then near legs, then the torso hides their tops so every leg emerges cleanly from the body.
+  for (const k of ['fh', 'ff', 'nh', 'nf']) {
     const st = legs[k] || {};
     if (st.hidden) continue;
     const d = geo.legs[k];
-    drawSideLeg(g, style, d.x, top - 0.4 - (st.up || 0), SIDE_GROUND - (st.lift || 0), { ...d, dx: st.dx || 0 });
+    drawSideLeg(g, style, d.x, top - (st.up || 0), SIDE_GROUND - (st.lift || 0), { ...d, dx: st.dx || 0, bend: st.bend || 0 });
   }
   paintBodyCluster(g, style, shapes, coatEl, 'side', { hi: { dx: -0.02, dy: -0.46, rx: 0.5, ry: 0.17 } });
-  for (const k of ['nh', 'nf']) {
-    const st = legs[k] || {};
-    if (st.hidden) continue;
-    const d = geo.legs[k];
-    drawSideLeg(g, style, d.x, top - 0.4 - (st.up || 0), SIDE_GROUND - (st.lift || 0), { ...d, dx: st.dx || 0 });
-  }
   paintHead(g, style, head, 'side');
   return sideFinish(g, style, {
     body: { cx, cy, rx, ry }, head, face: o.face, curl: false,
@@ -1372,53 +1426,65 @@ function poseIdle(style, frame) {
   });
 }
 
+/** Footfall tables. Index 0 is front contact and the last frames are the lifted swing. */
+const WALK_GAIT = {
+  dx:   [1.00, 0.71, 0.43, 0.14, -0.14, -0.43, -0.71, -1.00, -0.60, -0.15, 0.40, 0.82],
+  lift: [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.42, 0.90, 1.00, 0.45],
+  bend: [0.00, -0.02, -0.04, -0.06, -0.08, -0.10, -0.12, -0.15, -0.55, -0.62, -0.35, -0.08],
+};
+const RUN_GAIT = {
+  dx:   [1.00, 0.52, 0.02, -0.48, -0.95, -0.62, 0.05, 0.68],
+  lift: [0.00, 0.00, 0.00, 0.00, 0.16, 0.78, 1.00, 0.70],
+  bend: [0.00, -0.10, -0.18, -0.30, -0.48, -0.95, -0.62, -0.16],
+};
+/** Sample one leg from the gait table. `land` is the frame where that paw touches down. */
+function gaitLeg(frame, land, gait, stride, liftH, bendH) {
+  const n = gait.dx.length;
+  const c = ((frame - land) % n + n) % n;
+  return { dx: gait.dx[c] * stride, lift: gait.lift[c] * liftH, bend: gait.bend[c] * bendH };
+}
+
+/** Four-beat lateral walk: far hind -> far front -> near hind -> near front. */
 function poseWalk(style, frame) {
-  const ph = frame / 4 * TAU, s = Math.sin(ph), c = Math.cos(ph);
-  const lift = v => Math.max(0, v) * 1.55;
+  const ph = frame / WALK_GAIT.dx.length * TAU;
+  const bob = 0.26 * Math.cos(ph * 2 + 0.9) - 0.1;
   return renderSideStand(style, {
-    stretch: 1 + Math.abs(s) * 0.013,
-    bodyDy: c * 0.18,
-    headDx: s * 0.28,
-    headDy: c * 0.14 + 0.05,
+    stretch: 1 + 0.012 * Math.sin(ph * 2 + 0.2),
+    bodyDy: bob,
+    headDx: 0.10 * Math.sin(ph * 2 + 0.9),
+    headDy: -bob * 0.7 - 0.05,
     face: 'open',
     tailKind: 'idle',
-    tailSway: Math.sin(ph + Math.PI) * 0.9,
+    tailSway: Math.sin(ph + 0.5) * 0.85,
     legs: {
-      nf: { dx: s * 1.7, lift: lift(s) },
-      ff: { dx: -s * 1.7, lift: lift(-s) },
-      nh: { dx: -s * 1.4, lift: lift(-s) * 0.85 },
-      fh: { dx: s * 1.4, lift: lift(s) * 0.85 },
+      fh: gaitLeg(frame, 0, WALK_GAIT, 0.68, 2.35, 1.2),
+      ff: gaitLeg(frame, 3, WALK_GAIT, 0.68, 2.45, 1.25),
+      nh: gaitLeg(frame, 6, WALK_GAIT, 0.98, 2.65, 1.4),
+      nf: gaitLeg(frame, 9, WALK_GAIT, 0.98, 2.70, 1.4),
     },
   });
 }
 
+/** Bounding gallop: hind pair drives, then the front pair reaches forward. */
 function poseRun(style, frame) {
-  const even = frame % 2 === 0;
-  const sgn = frame === 0 ? 1 : frame === 2 ? -1 : 1;
-  const legs = even
-    ? {
-        nf: { dx: 2.1 * sgn, lift: 1.3 },
-        ff: { dx: -1.4 * sgn, lift: 0.45 },
-        nh: { dx: -1.8 * sgn, lift: 0.45 },
-        fh: { dx: 1.7 * sgn, lift: 1.7 },
-      }
-    : {
-        nf: { dx: 0.2 * sgn, lift: 2.2 },
-        ff: { dx: -0.5, lift: 0.25 },
-        nh: { dx: -0.4, lift: 0.25 },
-        fh: { dx: 0.3 * sgn, lift: 2.1 },
-      };
+  const ph = frame / 8 * TAU;
+  const bound = Math.sin(ph * 2 + 0.3);
+  const rise = Math.abs(Math.sin(ph - 0.35)) * 0.55;
   return renderSideStand(style, {
-    stretch: even ? 1.055 : 0.965,
-    squash: even ? 0.86 : 1.03,
-    bodyDy: frame === 1 ? -0.5 : frame === 3 ? 0.32 : 0,
-    headDx: even ? 0.85 : -0.4,
-    headDy: even ? -0.3 : 0.1,
-    legBaseY: 0,
+    stretch: 1.015 + 0.035 * bound,
+    squash: 0.97 - 0.05 * bound,
+    bodyDy: -0.2 - rise * 0.42,
+    headDx: 0.18 + 0.25 * bound,
+    headDy: -0.1 - rise * 0.12,
     face: 'open',
     tailKind: 'run',
-    tailSway: Math.sin(frame / 4 * TAU + 0.6) * 1.0,
-    legs,
+    tailSway: Math.sin(ph + 0.6) * 1.0,
+    legs: {
+      fh: gaitLeg(frame, 0, RUN_GAIT, 2.05, 2.35, 1.05),
+      ff: gaitLeg(frame, 4, RUN_GAIT, 2.1, 2.45, 1.05),
+      nh: gaitLeg(frame, 1, RUN_GAIT, 2.45, 2.6, 1.1),
+      nf: gaitLeg(frame, 5, RUN_GAIT, 2.45, 2.65, 1.0),
+    },
   });
 }
 
@@ -1664,21 +1730,23 @@ const UP_GROUND = 28.15;
 
 function drawUpLeg(g, style, x, topY, footY, opts = {}) {
   const p = style.pal, far = !!opts.far;
-  const w = opts.width || 2.5;
+  const w = opts.width || 2.4;
   const lx = x + (opts.dx || 0);
   const foot = footY - (opts.lift || 0);
-  const col = far ? p.shade : p.base;
-  const pc = far ? p.shade : p.paw;
-  g.ellipse(lx, (topY + foot) / 2, w * 0.60, (foot - topY) / 2 + 1.0, col);
-  g.ellipse(lx, foot, w * 0.84, 1.32, pc);
+  const col = far ? mixHex(p.shade, p.outline, 0.06) : p.base;
+  const pc = far ? mixHex(p.paw, p.shade, 0.30) : p.paw;
+  const len = Math.max(2.0, foot - topY);
+  g.ellipse(lx, topY + len * 0.5, w * 0.46, len * 0.5 + 0.7, col);
+  // small rounded paw with a hint of toes
+  g.ellipse(lx, foot, w * 0.62, 1.14, pc);
   if (!far) {
-    const sx = Math.round(lx - w * 0.5);
-    for (let y = Math.round(topY + 1); y <= Math.round(foot - 0.6); y++) {
+    const sx = Math.round(lx - w * 0.42);
+    for (let y = Math.round(topY + 1); y <= Math.round(foot - 0.4); y++) {
       if (sx < 0 || y < 0 || sx >= SIZE || y >= SIZE) continue;
       const i = y * SIZE + sx;
       if (g.mask[i] && g.col[i] !== p.outline) g.col[i] = p.shade;
     }
-    if (opts.toe !== false) pixelSafe(g, Math.round(lx + w * 0.40), Math.round(foot + 0.2), p.shade);
+    if (opts.toe !== false) pixelSafe(g, Math.round(lx + w * 0.32), Math.round(foot + 0.3), p.shade);
   }
   return lx;
 }
@@ -1747,14 +1815,7 @@ function renderUpright(style, view, o = {}) {
       drawUpLeg(g, style, cx + s * bRx * 0.78, cy + bRy * 0.18, UP_GROUND, { far: true, width: 2.3, dx: st.dx || 0, lift: st.lift || 0 });
     }
   }
-  // front view standing: outer hind legs behind the body
-  if (view === 'front' && !sit) {
-    for (const s of [-1, 1]) {
-      const st = hindSpec(s < 0 ? 'L' : 'R');
-      if (st.hidden) continue;
-      drawUpLeg(g, style, cx + s * bRx * 0.80, cy + bRy * 0.24, UP_GROUND, { far: true, width: 2.5, dx: st.dx || 0, lift: st.lift || 0 });
-    }
-  }
+  // front view: outer hind legs are drawn after the torso so both pairs stay readable
 
   paintBodyCluster(g, style, shapes, coatEl, view, { hi: { dx: -0.04, dy: -0.58, rx: 0.5, ry: 0.17 } });
 
@@ -1782,17 +1843,17 @@ function renderUpright(style, view, o = {}) {
         drawUpLeg(g, style, cx + s * bRx * 0.36, cy + bRy * 0.06, UP_GROUND, { width: 2.55, dx: st.dx || 0, lift: st.lift || 0 });
       }
     } else {
-      // near hind legs
+      // outer hind legs
       for (const s of [-1, 1]) {
         const st = hindSpec(s < 0 ? 'L' : 'R');
         if (st.hidden) continue;
-        drawUpLeg(g, style, cx + s * bRx * 0.82, cy + bRy * 0.28, UP_GROUND, { width: 2.6, dx: st.dx || 0, lift: st.lift || 0 });
+        drawUpLeg(g, style, cx + s * bRx * 0.82, cy + bRy * 0.28, UP_GROUND, { width: 2.45, dx: st.dx || 0, lift: st.lift || 0 });
       }
       // front legs
       for (const s of [-1, 1]) {
         const st = legSpec(s < 0 ? 'L' : 'R');
         if (st.hidden) continue;
-        drawUpLeg(g, style, cx + s * bRx * 0.36, cy + bRy * 0.16, UP_GROUND, { width: 2.65, dx: st.dx || 0, lift: st.lift || 0 });
+        drawUpLeg(g, style, cx + s * bRx * 0.36, cy + bRy * 0.16, UP_GROUND, { width: 2.4, dx: st.dx || 0, lift: st.lift || 0 });
       }
     }
   } else {
@@ -1809,7 +1870,7 @@ function renderUpright(style, view, o = {}) {
       for (const s of [-1, 1]) {
         const st = hindSpec(s < 0 ? 'L' : 'R');
         if (st.hidden) continue;
-        drawUpLeg(g, style, cx + s * bRx * 0.36, cy + bRy * 0.10, UP_GROUND, { width: 2.8, dx: st.dx || 0, lift: st.lift || 0 });
+        drawUpLeg(g, style, cx + s * bRx * 0.36, cy + bRy * 0.10, UP_GROUND, { width: 2.5, dx: st.dx || 0, lift: st.lift || 0 });
       }
     }
   }
@@ -1835,47 +1896,62 @@ function upIdle(style, view, frame) {
   });
 }
 
+/** Leg phase map for the upright views so the four paws step in lateral sequence. */
+function uprightLegSpecs(view, frame, ground = {}) {
+  const lands = view === 'front'
+    ? { fL: 9, fR: 3, hL: 6, hR: 0 }
+    : { fL: 3, fR: 9, hL: 0, hR: 6 };
+  const spec = (land, stride, liftH) => {
+    const st = gaitLeg(frame, land, WALK_GAIT, stride, liftH, 0);
+    return { dx: st.dx, lift: st.lift };
+  };
+  return {
+    legs: {
+      L: spec(lands.fL, ground.frontStride ?? 0.55, ground.frontLift ?? 1.85),
+      R: spec(lands.fR, ground.frontStride ?? 0.55, ground.frontLift ?? 1.85),
+    },
+    hind: {
+      L: spec(lands.hL, (ground.hindStride ?? 0.50) * 0.85, ground.hindLift ?? 1.75),
+      R: spec(lands.hR, (ground.hindStride ?? 0.50) * 0.85, ground.hindLift ?? 1.75),
+    },
+  };
+}
+
 function upWalk(style, view, frame) {
-  const ph = frame / 4 * TAU, s = Math.sin(ph), c = Math.cos(ph);
-  const lift = v => Math.max(0, v) * 1.5;
-  const legs = {
-    L: { dx: s * 1.15, lift: lift(s) },
-    R: { dx: -s * 1.15, lift: lift(-s) },
-  };
-  const hind = {
-    L: { dx: -s * 0.9, lift: lift(-s) * 0.8 },
-    R: { dx: s * 0.9, lift: lift(s) * 0.8 },
-  };
+  const ph = frame / WALK_GAIT.dx.length * TAU;
+  const bob = Math.cos(ph * 2 + 0.9) * 0.22 - 0.08;
+  const sway = Math.sin(ph) * 0.3;
+  const legs = uprightLegSpecs(view, frame);
   return renderUpright(style, view, {
-    stretch: 1 + Math.abs(s) * 0.012,
-    bodyDy: c * 0.22,
-    headDx: s * 0.22, headDy: c * 0.12,
+    stretch: 1 + Math.sin(ph * 2 + 0.2) * 0.012,
+    bodyDx: sway,
+    bodyDy: bob,
+    headDx: -sway * 0.55 + 0.04,
+    headDy: -bob * 0.6 - 0.04,
     face: view === 'front' ? 'open' : null,
-    tailKind: 'walk', tailSway: Math.sin(ph + Math.PI) * 0.9,
-    legs, hind,
+    tailKind: 'idle', tailSway: Math.sin(ph + 0.5) * 0.85,
+    legs: legs.legs, hind: legs.hind,
   });
 }
 
 function upRun(style, view, frame) {
-  const ph = frame / 4 * TAU, s = Math.sin(ph), c = Math.cos(ph);
-  const air = frame === 1 || frame === 3;
-  const lift = v => Math.max(0, v) * 2.0;
-  const legs = {
-    L: { dx: s * 1.6, lift: lift(s) + (air ? 1.0 : 0) },
-    R: { dx: -s * 1.6, lift: lift(-s) + (air ? 1.0 : 0) },
-  };
-  const hind = {
-    L: { dx: -s * 1.3, lift: lift(-s) + (air ? 1.2 : 0) },
-    R: { dx: s * 1.3, lift: lift(s) + (air ? 1.2 : 0) },
-  };
+  const ph = frame / 8 * TAU;
+  const rise = Math.sin(ph);
+  const sway = Math.sin(ph + 0.4) * 0.3;
+  // Bounding gallop: front pair reaches, then the hind pair pushes off.
+  const front = f => { const s = gaitLeg(frame, f, RUN_GAIT, 0.8, 2.4, 0); return { dx: s.dx, lift: s.lift }; };
+  const hind = f => { const s = gaitLeg(frame, f, RUN_GAIT, 0.7, 2.3, 0); return { dx: s.dx, lift: s.lift }; };
   return renderUpright(style, view, {
-    stretch: 1 + Math.abs(s) * 0.03,
-    squash: air ? 0.90 : 0.98,
-    bodyDy: air ? -0.55 : 0.25 + c * 0.2,
-    headDx: s * 0.3, headDy: air ? -0.35 : 0.15 + c * 0.15,
+    stretch: 1.02 + 0.04 * rise,
+    squash: 0.93 - 0.05 * rise,
+    bodyDx: sway,
+    bodyDy: -0.25 - 0.5 * rise,
+    headDx: -sway * 0.5 + 0.2 * rise,
+    headDy: -0.15 - 0.2 * rise,
     face: view === 'front' ? 'open' : null,
-    tailKind: 'run', tailSway: Math.sin(ph + 0.6) * 1.1,
-    legs, hind,
+    tailKind: 'run', tailSway: Math.sin(ph + 0.6) * 1.0,
+    legs: { L: front(0), R: front(1) },
+    hind: { L: hind(4), R: hind(5) },
   });
 }
 
@@ -2015,8 +2091,8 @@ function upScratch(style, view, frame) {
 /* ================================================================== */
 const POSE_SPECS = {
   idle: { side: poseIdle, up: upIdle, frames: 4 },
-  walk: { side: poseWalk, up: upWalk, frames: 4 },
-  run: { side: poseRun, up: upRun, frames: 4 },
+  walk: { side: poseWalk, up: upWalk, frames: 12 },
+  run: { side: poseRun, up: upRun, frames: 8 },
   sit: { side: poseSit, up: upSit, frames: 4 },
   play: { side: posePlay, up: upPlay, frames: 4 },
   jump: { side: poseJump, up: upJump, frames: 2 },
