@@ -386,40 +386,44 @@ function paintCoat(g, style, part, el) {
 
   if (pattern === 'bicolor') {
     if (part === 'body') {
-      const side = rnd() < 0.5 ? 1 : -1;
-      inside(cx + rx * 0.05, cy + side * ry * 0.55, rx * 0.74, ry * 0.44, p.patch);
-      inside(cx + rx * 0.4, cy + side * ry * 0.28, rx * 0.36, ry * 0.54, p.white);
-      inside(cx + rx * 0.02, cy + side * ry * 0.76, rx * 0.52, ry * 0.24, p.white);
-      inside(cx - rx * 0.32, cy - side * ry * 0.32, rx * 0.24, ry * 0.22, p.accent);
+      const side = parity ? 1 : -1;
+      // coloured saddle across the back
+      inside(cx - rx * 0.04, cy - side * ry * 0.22, rx * 0.90, ry * 0.66, p.base);
+      // white flank sweeping along the belly side
+      inside(cx + rx * 0.06, cy + side * ry * 0.66, rx * 0.78, ry * 0.48, p.patch);
+      // white chest bib
+      inside(cx + rx * 0.64, cy + side * ry * 0.06, rx * 0.42, ry * 0.66, p.white);
+      // small coloured patch on the white flank
+      inside(cx - rx * 0.38, cy + side * ry * 0.54, rx * 0.26, ry * 0.24, p.second);
     } else {
-      inside(cx + rx * 0.62, cy, rx * 0.54, ry * 0.62, p.patch);
-      inside(cx + rx * 0.28, cy + (rnd() - 0.5) * ry * 0.6, rx * 0.3, ry * 0.34, p.patch);
-      inside(cx + rx * 0.88, cy, rx * 0.24, ry * 0.34, p.white);
+      // white muzzle and blaze, coloured cap on one side
+      inside(cx + rx * 0.60, cy, rx * 0.54, ry * 0.64, p.patch);
+      inside(cx + rx * 0.36, cy + parity * ry * 0.55, rx * 0.36, ry * 0.32, p.patch);
+      inside(cx + rx * 0.92, cy, rx * 0.24, ry * 0.36, p.white);
     }
     return;
   }
 
   if (pattern === 'calico') {
-    const orangeTop = parity === 1;
-    const oy = orangeTop ? -1 : 1;
+    const oy = parity ? -1 : 1;
     if (part === 'body') {
-      inside(cx - rx * 0.28, cy + oy * ry * 0.34, rx * 0.54, ry * 0.48, p.mark);
-      inside(cx - rx * 0.4, cy + oy * ry * 0.5, rx * 0.26, ry * 0.2, p.markLight);
-      inside(cx + rx * 0.28, cy - oy * ry * 0.3, rx * 0.46, ry * 0.44, p.second);
-      inside(cx - rx * 0.02, cy + oy * ry * 0.6, rx * 0.2, ry * 0.18, p.markDark);
-      inside(cx + rx * 0.5, cy + oy * ry * 0.15, rx * 0.2, ry * 0.26, p.secondLight);
+      inside(cx - rx * 0.38, cy + oy * ry * 0.34, rx * 0.50, ry * 0.48, p.mark);
+      inside(cx - rx * 0.50, cy + oy * ry * 0.52, rx * 0.24, ry * 0.20, p.markLight);
+      inside(cx + rx * 0.20, cy - oy * ry * 0.30, rx * 0.46, ry * 0.46, p.second);
+      inside(cx - rx * 0.02, cy + oy * ry * 0.64, rx * 0.22, ry * 0.20, p.markDark);
+      inside(cx + rx * 0.62, cy - oy * ry * 0.10, rx * 0.26, ry * 0.32, p.second);
     } else {
-      inside(cx - rx * 0.52, cy + oy * ry * 0.22, rx * 0.46, ry * 0.4, p.mark);
-      inside(cx - rx * 0.08, cy - oy * ry * 0.42, rx * 0.34, ry * 0.32, p.second);
-      inside(cx - rx * 0.24, cy + oy * ry * 0.62, rx * 0.2, ry * 0.18, p.markDark);
+      inside(cx - rx * 0.42, cy + oy * ry * 0.26, rx * 0.44, ry * 0.42, p.mark);
+      inside(cx + rx * 0.22, cy - oy * ry * 0.42, rx * 0.36, ry * 0.32, p.second);
+      inside(cx - rx * 0.20, cy + oy * ry * 0.58, rx * 0.22, ry * 0.18, p.markDark);
     }
     return;
   }
 
   if (pattern === 'tortie') {
-    const n = part === 'body' ? 7 : 4;
+    const n = part === 'body' ? 8 : 4;
     for (let i = 0; i < n; i++) {
-      const a = rnd() * TAU, d = Math.sqrt(rnd()) * 0.6;
+      const a = rnd() * TAU, d = Math.sqrt(rnd()) * 0.62;
       const px = cx + Math.cos(a) * rx * d, py = cy + Math.sin(a) * ry * d;
       const roll = rnd();
       const col = roll < 0.58 ? p.mark : roll < 0.8 ? p.second : p.markDark;
@@ -431,35 +435,35 @@ function paintCoat(g, style, part, el) {
 
   if (pattern === 'tabby') {
     if (part === 'body') {
-      for (const t of [-0.64, -0.36, -0.08, 0.2, 0.48]) {
+      for (const t of [-0.66, -0.40, -0.14, 0.12, 0.38, 0.62]) {
         const sx = cx + t * rx + (rnd() - 0.5) * 0.5;
-        const h = ry * Math.sqrt(Math.max(0.05, 1 - Math.pow((sx - cx) / rx, 2)));
-        inside(sx, cy, 0.72, h * 0.95, p.mark);
+        const h = ry * Math.sqrt(Math.max(0.05, 1 - Math.pow((sx - cx) / rx, 2))) * 0.96;
+        inside(sx, cy, 0.44, h, p.mark);
       }
-      inside(cx - rx * 0.06, cy - ry * 0.16, rx * 0.62, ry * 0.16, p.markLight);
+      inside(cx - rx * 0.04, cy - ry * 0.20, rx * 0.60, ry * 0.13, p.markLight);
     } else {
-      for (const ty of [-0.44, -0.16, 0.12, 0.4]) {
-        inside(cx - rx * 0.34, cy + ty * ry, rx * 0.5, 0.68, p.mark);
+      for (const ty of [-0.44, -0.16, 0.12, 0.40]) {
+        inside(cx - rx * 0.30, cy + ty * ry, rx * 0.42, 0.60, p.mark);
       }
-      inside(cx + rx * 0.16, cy - ry * 0.58, rx * 0.28, 0.55, p.mark);
-      inside(cx + rx * 0.16, cy + ry * 0.58, rx * 0.28, 0.55, p.mark);
-      inside(cx + rx * 0.12, cy, rx * 0.25, ry * 0.2, p.markLight);
+      inside(cx + rx * 0.14, cy - ry * 0.62, rx * 0.24, 0.60, p.mark);
+      inside(cx + rx * 0.14, cy + ry * 0.62, rx * 0.24, 0.60, p.mark);
+      inside(cx + rx * 0.06, cy, rx * 0.22, ry * 0.18, p.markLight);
     }
     return;
   }
 
   if (pattern === 'spotted') {
     if (part === 'body') {
-      const spots = [[-0.52, -0.32], [-0.46, 0.34], [-0.06, 0.02], [0.02, -0.42], [0.2, 0.36], [0.48, -0.2], [0.58, 0.3]];
+      const spots = [[-0.58, -0.36], [-0.52, 0.34], [-0.30, 0.02], [-0.06, -0.46], [-0.02, 0.42], [0.22, -0.10], [0.26, 0.42], [0.48, -0.38], [0.56, 0.26]];
       for (const [sx, sy] of spots) {
         const px = cx + sx * rx + (rnd() - 0.5) * 0.8, py = cy + sy * ry + (rnd() - 0.5) * 0.6;
-        const rr = 1.25 + rnd() * 0.5;
+        const rr = 1.0 + rnd() * 0.42;
         inside(px, py, rr, rr * 0.85, p.mark);
-        inside(px - 0.12, py - 0.1, rr * 0.45, rr * 0.38, p.base);
+        inside(px - 0.1, py - 0.08, rr * 0.42, rr * 0.36, p.base);
       }
       inside(cx - rx * 0.08, cy - ry * 0.2, rx * 0.36, ry * 0.16, p.light);
     } else {
-      for (const [sx, sy] of [[-0.28, -0.36], [-0.32, 0.36], [-0.02, 0.02]]) {
+      for (const [sx, sy] of [[-0.28, -0.36], [-0.32, 0.36], [-0.02, 0.02], [-0.44, 0.02]]) {
         inside(cx + sx * rx, cy + sy * ry, 1.15 + rnd() * 0.3, 0.9 + rnd() * 0.2, p.mark);
         inside(cx + sx * rx - 0.1, cy + sy * ry - 0.1, 0.45, 0.36, p.base);
       }
@@ -469,10 +473,11 @@ function paintCoat(g, style, part, el) {
 
   if (pattern === 'colorpoint') {
     if (part === 'head') {
-      inside(cx + rx * 0.72, cy, rx * 0.62, ry * 0.78, p.mark);
-      inside(cx + rx * 0.96, cy, rx * 0.38, ry * 0.56, p.markDark);
+      inside(cx + rx * 0.66, cy, rx * 0.64, ry * 0.80, p.mark);
+      inside(cx + rx * 0.96, cy, rx * 0.36, ry * 0.52, p.markDark);
     } else {
-      inside(cx + rx * 0.62, cy, rx * 0.32, ry * 0.5, p.second);
+      inside(cx + rx * 0.58, cy, rx * 0.36, ry * 0.56, p.second);
+      inside(cx - rx * 0.70, cy, rx * 0.26, ry * 0.48, p.second);
     }
     return;
   }
@@ -481,24 +486,24 @@ function paintCoat(g, style, part, el) {
 /* ================================================================== */
 /*  Ears, paws, tail, fluff                                           */
 /* ================================================================== */
-// Ear shapes in top-ear coordinates: [dx, outward distance], mirrored for the bottom ear.
+// Ear geometry as fractions of the head radii: [along-head, outward]. Mirrored for the lower ear.
 const EAR_SHAPES = {
-  pointed: { tris: [[[-4.1, 3.5], [-0.7, 5.3], [-2.2, 8.2]]], ellipses: [] },
-  small: { tris: [[[-3.8, 3.7], [-0.9, 5.2], [-2.3, 6.8]]], ellipses: [[-2.1, 5.0, 1.6, 1.25]] },
-  round: { tris: [], ellipses: [[-2.1, 5.2, 2.1, 1.8]] },
-  folded: { tris: [], ellipses: [[-1.5, 4.9, 2.1, 1.35]] },
-  large: { tris: [[[-4.9, 3.1], [0.7, 5.5], [-2.8, 9.0]]], ellipses: [] },
-  tufted: { tris: [[[-4.3, 3.5], [-0.8, 5.4], [-2.4, 8.4]]], ellipses: [[-2.0, 5.2, 1.55, 1.15]], tuft: true },
+  pointed: { tri: [[-0.34, 0.62], [0.32, 0.76], [0.70, 1.60]], ell: [] },
+  small:   { tri: [[-0.30, 0.64], [0.28, 0.74], [0.54, 1.26]], ell: [[0.09, 0.96, 0.36, 0.27]] },
+  round:   { tri: [[-0.26, 0.66], [0.28, 0.76], [0.44, 1.34]], ell: [[0.08, 1.04, 0.40, 0.31]] },
+  folded:  { tri: [], ell: [[0.10, 0.92, 0.40, 0.26]] },
+  large:   { tri: [[-0.40, 0.58], [0.36, 0.74], [0.92, 1.86]], ell: [] },
+  tufted:  { tri: [[-0.36, 0.62], [0.34, 0.78], [0.76, 1.68]], ell: [[0.07, 0.98, 0.34, 0.25]], tuft: true },
 };
 const INNER_EARS = {
-  pointed: [[-2.2, 6.0], [-2.6, 6.6], [-1.9, 6.5], [-2.3, 7.1]],
-  small: [[-2.1, 5.6], [-2.4, 6.1], [-1.8, 5.9]],
-  round: [[-2.2, 5.3], [-1.7, 5.7], [-2.7, 5.1], [-2.2, 5.9]],
-  folded: [[-1.6, 5.6], [-1.1, 5.3]],
-  large: [[-2.7, 6.9], [-2.1, 7.6], [-3.3, 6.1], [-1.9, 6.6], [-2.6, 5.8], [-3.5, 5.4]],
-  tufted: [[-2.4, 5.9], [-2.8, 6.6], [-2.0, 6.5], [-2.3, 7.1]],
+  pointed: [[0.20, 0.88], [0.32, 1.02], [0.42, 1.16], [0.28, 1.06]],
+  small:   [[0.10, 0.92], [0.22, 1.00], [0.30, 1.06]],
+  round:   [[0.08, 1.00], [0.20, 1.08], [0.30, 1.02]],
+  folded:  [[0.02, 0.90], [0.16, 0.92], [0.28, 0.88]],
+  large:   [[0.22, 0.84], [0.38, 1.04], [0.54, 1.26], [0.68, 1.48]],
+  tufted:  [[0.20, 0.90], [0.34, 1.06], [0.46, 1.22], [0.54, 1.34]],
 };
-const FOLD_LINES = [[-0.6, 4.6], [0.0, 4.9], [-1.1, 4.4]];
+const FOLD_LINES = [[0.00, 0.84], [0.14, 0.82], [0.26, 0.84]];
 
 function earColorFor(style, side) {
   const p = style.pal, parity = style.genome.patternSeed & 1;
@@ -507,65 +512,119 @@ function earColorFor(style, side) {
   if (p.pattern === 'tortie') return (parity === 1) === (side < 0) ? p.markDark : p.base;
   return p.base;
 }
-
-function drawEars(g, style, head) {
+function earShadeFor(style, side) {
+  const p = style.pal;
+  if (p.pattern === 'colorpoint') return p.markDark;
+  if (p.pattern === 'calico') {
+    const c = earColorFor(style, side);
+    if (c === p.mark) return p.markDark;
+    if (c === p.second) return p.secondDark;
+  }
+  if (p.pattern === 'tortie') return p.markDark;
+  return p.shade;
+}
+function earPoints(style, head, side) {
   const shape = EAR_SHAPES[style.earShape] || EAR_SHAPES.pointed;
-  const hx = head.cx, hy = head.cy;
-  const tilt = (style.genome.earTilt || 0) * 0.3;
+  const { cx: hx, cy: hy, rx, ry } = head;
+  const tilt = (style.genome.earTilt || 0) * 0.07;
+  const ty = side < 0 ? -1 : 1;
+  const pts = (shape.tri || []).map(([u, v], i) => [hx + (u + (i === 2 ? tilt : 0)) * rx, hy + ty * v * ry]);
+  return { shape, pts, ty };
+}
+function drawEars(g, style, head) {
+  const { cx: hx, rx, ry } = head;
   for (const side of [-1, 1]) {
-    const col = earColorFor(style, side);
-    const ty = side < 0 ? -1 : 1;
-    for (const tri of shape.tris) {
-      const pts = tri.map(([dx, dy], i) => [hx + dx + (i === 2 ? tilt * -ty : 0), hy + ty * dy]);
-      g.triangle(pts[0], pts[1], pts[2], col);
+    const { shape, pts, ty } = earPoints(style, head, side);
+    const col = earColorFor(style, side), shade = earShadeFor(style, side);
+    if (pts.length === 3) {
+      g.triangle(pts[0], pts[1], pts[2], shade);
+      const mx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, my = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+      const inset = pts.map(([x, y]) => [x + (mx - x) * 0.24 - 0.12, y + (my - y) * 0.24 - 0.28]);
+      g.triangle(inset[0], inset[1], inset[2], col);
     }
-    for (const [dx, dy, rx, ry] of shape.ellipses) {
-      g.ellipse(hx + dx, hy + ty * dy, rx, ry, col);
+    for (const [u, v, ru, rv] of shape.ell || []) {
+      const ex = hx + u * rx, ey = head.cy + ty * v * ry;
+      g.ellipse(ex, ey, ru * rx, rv * ry, shade);
+      g.ellipse(ex - 0.15, ey - ty * 0.28, ru * rx * 0.80, rv * ry * 0.74, col);
     }
     if (shape.tuft) {
-      g.set(Math.round(hx + tilt * -ty - 2.5), Math.round(hy + ty * 8.8), style.pal.accent);
-      g.set(Math.round(hx + tilt * -ty - 2.0), Math.round(hy + ty * 9.2), style.pal.accent);
+      const tx = pts[2][0], ty2 = pts[2][1];
+      g.set(Math.round(tx - 0.2), Math.round(ty2 + ty * 0.4), style.pal.accent);
+      g.set(Math.round(tx + 0.5), Math.round(ty2 + ty * 0.8), style.pal.accent);
+      g.set(Math.round(tx + 0.1), Math.round(ty2 + ty * 1.3), style.pal.light);
     }
   }
 }
-
 function drawInnerEars(g, style, head) {
   const inner = INNER_EARS[style.earShape] || INNER_EARS.pointed;
-  const hx = head.cx, hy = head.cy, p = style.pal;
+  const { cx: hx, cy: hy, rx, ry } = head, p = style.pal;
   for (const side of [-1, 1]) {
-    for (const [dx, dy] of inner) {
-      const x = Math.round(hx + dx), y = Math.round(hy + side * dy);
+    const ty = side < 0 ? -1 : 1;
+    for (const [u, v] of inner) {
+      const x = Math.round(hx + u * rx), y = Math.round(hy + ty * v * ry);
       if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
-      const i = y * SIZE + x; if (!g.mask[i] || g.col[i] === p.outline) continue;
-      const inHead = ((x + 0.5 - hx) / head.rx) ** 2 + ((y + 0.5 - hy) / head.ry) ** 2;
-      if (inHead > 0.86) g.col[i] = p.earInner;
+      const i = y * SIZE + x;
+      if (!g.mask[i] || g.col[i] === p.outline) continue;
+      g.col[i] = p.earInner;
     }
     if (style.earShape === 'folded') {
-      for (const [dx, dy] of FOLD_LINES) {
-        const x = Math.round(hx + dx), y = Math.round(hy + side * dy);
+      for (const [u, v] of FOLD_LINES) {
+        const x = Math.round(hx + u * rx), y = Math.round(hy + ty * v * ry);
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
         const i = y * SIZE + x;
-        if (x >= 0 && y >= 0 && x < SIZE && y < SIZE && g.mask[i] && g.col[i] !== p.outline) g.col[i] = p.shade;
+        if (g.mask[i] && g.col[i] !== p.outline) g.col[i] = p.shade;
       }
     }
   }
 }
 
+function drawPawStub(g, paw, style) {
+  const p = style.pal, col = paw.color || p.paw, st = paw.stub;
+  if (!st) return;
+  const sx = paw.x + st.dx, sy = paw.y + st.dy;
+  g.ellipse(sx, sy + 0.28, st.rx + 0.22, st.ry + 0.18, p.shade);
+  g.ellipse(sx - 0.12, sy - 0.12, st.rx, st.ry, col);
+}
 function drawPaw(g, paw, style) {
-  const p = style.pal;
-  const color = paw.color || p.paw;
-  g.ellipse(paw.x, paw.y, paw.rx || 1.95, paw.ry || 1.3, p.shade);
-  g.ellipse(paw.x, paw.y - 0.25, (paw.rx || 1.95) * 0.8, (paw.ry || 1.3) * 0.72, color);
+  const p = style.pal, col = paw.color || p.paw;
+  const rx = paw.rx ?? 2.1, ry = paw.ry ?? 1.3;
+  g.ellipse(paw.x, paw.y + 0.32, rx + 0.2, ry + 0.12, p.shade);
+  g.ellipse(paw.x - 0.08, paw.y - 0.08, rx, ry, col);
+  const hi = col === p.white ? p.white : p.light;
+  if (hi !== col) g.ellipseIfInside(paw.x - 0.18, paw.y - 0.32, rx * 0.62, ry * 0.42, hi, paw.x - 0.08, paw.y - 0.08, rx - 0.15, ry - 0.15);
+  // soft toe notch at the front tip
+  if (!paw.noToe) {
+    const tx = Math.round(paw.x + rx * 0.62), ty = Math.round(paw.y + (paw.toeY || 0));
+    if (tx >= 0 && ty >= 0 && tx < SIZE && ty < SIZE) {
+      const i = ty * SIZE + tx;
+      if (g.mask[i] && g.col[i] && g.col[i] !== p.outline) g.col[i] = p.shade;
+    }
+  }
+}
+function drawPawClaws(g, paw, style) {
+  if (!paw.claws) return;
+  const p = style.pal, rx = paw.rx ?? 2.1;
+  const put = (px, py) => {
+    if (px < 0 || py < 0 || px >= SIZE || py >= SIZE) return;
+    const i = py * SIZE + px, c = g.col[i];
+    if (g.mask[i] && c && c !== p.outline) g.col[i] = '#fff6e2';
+  };
+  put(Math.round(paw.x + rx + 0.55), Math.round(paw.y + (paw.toeY || 0)));
+  if (paw.claws > 1) {
+    put(Math.round(paw.x + rx + 0.15), Math.round(paw.y + (paw.toeY || 0) - 0.95));
+    put(Math.round(paw.x + rx + 0.15), Math.round(paw.y + (paw.toeY || 0) + 0.95));
+  }
 }
 
 function tailRadius(style, frac) {
   const ts = style.tailStyle, base = ts.radius;
   switch (ts.taper) {
-    case 'bush': return base * (0.78 + 0.3 * Math.sin(Math.PI * Math.min(1, frac * 1.08))) * (frac > 0.9 ? 0.86 : 1);
-    case 'plush': return base * (0.85 + 0.18 * Math.sin(Math.PI * frac)) * (frac > 0.9 ? 0.85 : 1);
-    case 'ringed': return base * (1 - 0.24 * frac) * (frac > 0.92 ? 0.8 : 1);
-    case 'sleek': return base * (1 - 0.42 * frac);
-    case 'whip': return base * (1 - 0.55 * frac);
-    default: return base * (0.95 - 0.28 * frac);
+    case 'bush': return base * (0.80 + 0.24 * Math.sin(Math.PI * Math.min(1, frac * 1.05))) * (frac > 0.9 ? 0.84 : 1);
+    case 'plush': return base * (0.88 + 0.14 * Math.sin(Math.PI * frac)) * (frac > 0.9 ? 0.84 : 1);
+    case 'ringed': return base * (1 - 0.30 * frac) * (frac > 0.92 ? 0.8 : 1);
+    case 'sleek': return base * (1 - 0.34 * frac);
+    case 'whip': return base * (1 - 0.46 * frac);
+    default: return base * (0.96 - 0.30 * frac);
   }
 }
 function tailColor(style, frac) {
@@ -600,14 +659,12 @@ function tailShadeColor(style, frac) {
   if (p.pattern === 'calico' && frac > 0.78) return p.patchDark;
   return p.shade;
 }
-
 function drawTail(g, pts, style) {
   const ts = style.tailStyle, p = style.pal;
   const samples = [];
   let total = 0; const segs = [];
   for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(l); total += l; }
   if (!total) return;
-  // soft shade pass, slightly offset downwards
   let acc = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], len = segs[i];
@@ -620,13 +677,12 @@ function drawTail(g, pts, style) {
   }
   for (const [x, y, frac] of samples) {
     const r = tailRadius(style, frac);
-    g.ellipse(x, y + 0.4, r + 0.15, r, tailShadeColor(style, frac));
+    g.ellipse(x, y + 0.34, r + 0.15, r, tailShadeColor(style, frac));
   }
   for (const [x, y, frac] of samples) {
     const r = tailRadius(style, frac);
-    g.ellipse(x, y - 0.1, r, r * 0.96, tailColor(style, frac));
+    g.ellipse(x, y - 0.08, r, r * 0.96, tailColor(style, frac));
   }
-  // bushy tip tufts
   if (ts.taper === 'bush' && style.fluff > 0) {
     const tip = pts[pts.length - 1], prev = pts[pts.length - 2];
     const dx = Math.sign(tip[0] - prev[0]), dy = Math.sign(tip[1] - prev[1]);
@@ -636,25 +692,26 @@ function drawTail(g, pts, style) {
 
 function addFluff(g, style, body, head) {
   const level = style.fluff; if (level <= 0) return;
-  const spread = level >= 2 ? 1 : 0.62;
-  const p = style.pal;
+  const s = level >= 2 ? 1 : 0.62, p = style.pal;
   const tufts = [];
   const add = (x, y, rx, ry, ix, iy) => tufts.push([x, y, rx, ry, ix, iy]);
   if (body) {
-    const b = body, s = spread;
-    add(b.cx - b.rx * 0.55, b.cy - b.ry - 0.05, 1.15 * s, 1.0 * s, 0, 2.2);
-    add(b.cx - b.rx * 0.05, b.cy - b.ry - 0.18, 1.25 * s, 1.05 * s, 0, 2.2);
-    add(b.cx + b.rx * 0.42, b.cy - b.ry + 0.15, 1.0 * s, 0.9 * s, -0.5, 2.2);
-    add(b.cx - b.rx * 0.55, b.cy + b.ry + 0.05, 1.15 * s, 1.0 * s, 0, -2.2);
-    add(b.cx - b.rx * 0.05, b.cy + b.ry + 0.18, 1.25 * s, 1.05 * s, 0, -2.2);
-    add(b.cx + b.rx * 0.42, b.cy + b.ry - 0.15, 1.0 * s, 0.9 * s, -0.5, -2.2);
+    const b = body, rx = b.rx, ry = b.ry;
+    for (const side of [-1, 1]) {
+      add(b.cx - rx * 0.62, b.cy + side * (ry * 0.84 + 0.15), 1.10 * s, 0.95 * s, 0, -side * 2.0);
+      add(b.cx - rx * 0.24, b.cy + side * (ry * 0.93 + 0.2), 1.25 * s, 1.0 * s, 0, -side * 2.0);
+      add(b.cx + rx * 0.18, b.cy + side * (ry * 0.88 + 0.15), 1.0 * s, 0.9 * s, 0, -side * 2.0);
+    }
+    add(b.cx - rx * 1.00, b.cy, 1.05 * s, 0.95 * s, 2.0, 0);
+    add(b.cx - rx * 0.94, b.cy - ry * 0.34, 0.9 * s, 0.85 * s, 1.9, 0.4);
+    add(b.cx - rx * 0.94, b.cy + ry * 0.34, 0.9 * s, 0.85 * s, 1.9, -0.4);
   }
   if (head) {
-    const h = head, s = spread;
-    add(h.cx + h.rx * 0.32, h.cy - h.ry + 0.15, 1.0 * s, 0.9 * s, -0.5, 2.2);
-    add(h.cx + h.rx * 0.32, h.cy + h.ry - 0.15, 1.0 * s, 0.9 * s, -0.5, -2.2);
-    add(h.cx + h.rx * 0.68, h.cy - h.ry * 0.6, 0.85 * s, 0.85 * s, -2.2, 0.6);
-    add(h.cx + h.rx * 0.68, h.cy + h.ry * 0.6, 0.85 * s, 0.85 * s, -2.2, -0.6);
+    const h = head;
+    for (const side of [-1, 1]) {
+      add(h.cx - h.rx * 0.40, h.cy + side * (h.ry * 0.97 + 0.1), 1.0 * s, 0.88 * s, 0, -side * 2.0);
+      add(h.cx + h.rx * 0.04, h.cy + side * (h.ry * 0.95 + 0.1), 0.86 * s, 0.8 * s, 0, -side * 2.0);
+    }
   }
   for (const [x, y, rx, ry, ix, iy] of tufts) {
     const sx = Math.round(x + ix), sy = Math.round(y + iy);
@@ -663,7 +720,6 @@ function addFluff(g, style, body, head) {
     g.ellipse(x, y, rx, ry, c);
   }
 }
-
 function addHairlessDetails(g, style, body, head) {
   const p = style.pal;
   const crease = (el, pts) => {
@@ -673,8 +729,121 @@ function addHairlessDetails(g, style, body, head) {
       g.ellipseIfInside(x - 0.3, y - 0.4, r * 0.5, r * 0.35, p.light, el.cx, el.cy, el.rx * 0.92, el.ry * 0.92);
     }
   };
-  if (body) crease(body, [[-0.35, -0.25, 1.15], [0.05, 0.3, 1.05], [-0.05, -0.05, 0.9]]);
-  if (head) crease(head, [[-0.1, -0.35, 0.95], [-0.15, 0.35, 0.9]]);
+  if (body) crease(body, [[-0.32, -0.30, 1.15], [0.02, 0.28, 1.0], [-0.04, -0.02, 0.9], [-0.58, 0.18, 0.85]]);
+  if (head) crease(head, [[-0.10, -0.36, 0.9], [-0.14, 0.36, 0.86], [0.30, -0.22, 0.7]]);
+}
+
+/* ================================================================== */
+/*  Body + head volume                                                */
+/* ================================================================== */
+function ellipseHas(px, py, cx, cy, rx, ry) {
+  if (rx <= 0 || ry <= 0) return false;
+  const dx = (px - cx) / rx, dy = (py - cy) / ry;
+  return dx * dx + dy * dy <= 1;
+}
+function bodyShapes(b) {
+  const { cx, cy, rx, ry } = b;
+  if (b.kind === 'curl') {
+    return [
+      { cx: cx - rx * 0.10, cy, rx: rx * 0.96, ry: ry * 0.96 },
+      { cx: cx + rx * 0.26, cy: cy - ry * 0.14, rx: rx * 0.72, ry: ry * 0.82 },
+      { cx: cx - rx * 0.30, cy: cy + ry * 0.16, rx: rx * 0.70, ry: ry * 0.80 },
+    ];
+  }
+  if (b.kind === 'sit') {
+    const h = b.haunch ?? 1.15;
+    return [
+      { cx: cx - rx * 0.30, cy, rx: rx * 0.78, ry: ry * 0.96 },
+      { cx: cx + rx * 0.12, cy, rx: rx * 0.78, ry: ry * 0.86 },
+      { cx: cx + rx * 0.46, cy, rx: rx * 0.50, ry: ry * 0.66 },
+      { cx: cx - rx * 0.42, cy: cy - ry * 0.34 * h, rx: rx * 0.56, ry: ry * 0.58 },
+      { cx: cx - rx * 0.42, cy: cy + ry * 0.34 * h, rx: rx * 0.56, ry: ry * 0.58 },
+    ];
+  }
+  const h = b.haunch ?? 1;
+  return [
+    { cx: cx - rx * 0.38, cy, rx: rx * 0.68, ry: ry * 0.94 },
+    { cx: cx - rx * 0.04, cy, rx: rx * 0.88, ry: ry * 0.90 },
+    { cx: cx + rx * 0.34, cy, rx: rx * 0.54, ry: ry * 0.70 },
+    { cx: cx - rx * 0.46, cy: cy - ry * 0.36 * h, rx: rx * 0.52, ry: ry * 0.58 },
+    { cx: cx - rx * 0.46, cy: cy + ry * 0.36 * h, rx: rx * 0.52, ry: ry * 0.58 },
+  ];
+}
+function drawBody(g, style, body) {
+  const p = style.pal, shapes = bodyShapes(body);
+  const { cx, cy, rx, ry } = body;
+  const sx = -0.32, sy = -0.42, inset = -0.52;
+  for (const s of shapes) g.ellipse(s.cx, s.cy, s.rx, s.ry, p.shade);
+  for (const s of shapes) g.ellipse(s.cx + sx, s.cy + sy, s.rx + inset, s.ry + inset, p.base);
+  const inSil = (px, py) => shapes.some(s => ellipseHas(px, py, s.cx, s.cy, s.rx, s.ry));
+  const hasCore = (px, py) => shapes.some(s => ellipseHas(px, py, s.cx + sx, s.cy + sy, s.rx + inset, s.ry + inset));
+  paintCoat(g, style, 'body', { cx, cy, rx: rx * 1.10, ry: ry * 1.08 });
+  const x0 = Math.max(0, Math.floor(cx - rx * 1.25)), x1 = Math.min(SIZE - 1, Math.ceil(cx + rx * 1.25));
+  const y0 = Math.max(0, Math.floor(cy - ry * 1.2)), y1 = Math.min(SIZE - 1, Math.ceil(cy + ry * 1.2));
+  // clean shadow rim along the lower-right volume edge
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * SIZE + x; if (!g.mask[i]) continue;
+    const px = x + 0.5, py = y + 0.5;
+    if (inSil(px, py) && !hasCore(px, py)) g.col[i] = p.shade;
+  }
+  // soft dorsal light on base-coloured fur
+  const lx = cx - rx * 0.08, ly = cy - ry * 0.42, lrx = rx * 0.56, lry = ry * 0.22;
+  const ax0 = Math.max(0, Math.floor(lx - lrx)), ax1 = Math.min(SIZE - 1, Math.ceil(lx + lrx));
+  const ay0 = Math.max(0, Math.floor(ly - lry)), ay1 = Math.min(SIZE - 1, Math.ceil(ly + lry));
+  for (let y = ay0; y <= ay1; y++) for (let x = ax0; x <= ax1; x++) {
+    const i = y * SIZE + x; if (!g.mask[i] || g.col[i] !== p.base) continue;
+    const px = x + 0.5, py = y + 0.5;
+    if (ellipseHas(px, py, lx, ly, lrx, lry) && hasCore(px, py)) g.col[i] = p.light;
+  }
+  // gentle haunch creases
+  const crease = (fx, fy) => {
+    const x = Math.round(cx + fx * rx), y = Math.round(cy + fy * ry);
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return;
+    const i = y * SIZE + x; if (!g.mask[i] || g.col[i] === p.outline) return;
+    g.col[i] = p.shade;
+  };
+  for (const side of [-1, 1]) {
+    crease(-0.20, side * 0.70); crease(-0.12, side * 0.76); crease(-0.03, side * 0.78);
+    crease(-0.30, side * 0.64);
+  }
+  // tail-root dimple
+  crease(-0.86, -0.10); crease(-0.89, 0); crease(-0.86, 0.10);
+}
+function headShapes(head) {
+  const { cx: hx, cy: hy, rx, ry } = head;
+  return [
+    { cx: hx - rx * 0.16, cy: hy - ry * 0.34, rx: rx * 0.60, ry: ry * 0.56 },
+    { cx: hx - rx * 0.16, cy: hy + ry * 0.34, rx: rx * 0.60, ry: ry * 0.56 },
+    { cx: hx - rx * 0.06, cy: hy, rx: rx * 0.92, ry: ry * 0.92 },
+    { cx: hx + rx * 0.46, cy: hy, rx: rx * 0.52, ry: ry * 0.56 },
+  ];
+}
+function drawHead(g, style, head) {
+  const p = style.pal, { cx: hx, cy: hy, rx, ry } = head;
+  const shapes = headShapes(head);
+  const sx = -0.28, sy = -0.40, inset = -0.46;
+  for (const s of shapes) g.ellipse(s.cx, s.cy, s.rx, s.ry, p.shade);
+  for (const s of shapes) g.ellipse(s.cx + sx, s.cy + sy, s.rx + inset, s.ry + inset, p.base);
+  paintCoat(g, style, 'head', { cx: hx, cy: hy, rx: rx * 1.04, ry: ry * 1.04 });
+  const inSil = (px, py) => shapes.some(s => ellipseHas(px, py, s.cx, s.cy, s.rx, s.ry));
+  const hasCore = (px, py) => shapes.some(s => ellipseHas(px, py, s.cx + sx, s.cy + sy, s.rx + inset, s.ry + inset));
+  const x0 = Math.max(0, Math.floor(hx - rx - 2)), x1 = Math.min(SIZE - 1, Math.ceil(hx + rx + 2));
+  const y0 = Math.max(0, Math.floor(hy - ry - 2)), y1 = Math.min(SIZE - 1, Math.ceil(hy + ry + 2));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * SIZE + x; if (!g.mask[i]) continue;
+    const px = x + 0.5, py = y + 0.5;
+    if (inSil(px, py) && !hasCore(px, py)) g.col[i] = p.shade;
+  }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * SIZE + x; if (!g.mask[i] || g.col[i] !== p.base) continue;
+    const px = x + 0.5, py = y + 0.5;
+    if (ellipseHas(px, py, hx - rx * 0.16, hy - ry * 0.40, rx * 0.46, ry * 0.22) && hasCore(px, py)) g.col[i] = p.light;
+  }
+  const muzzle = p.pattern === 'colorpoint' ? p.mark : p.light;
+  g.ellipseOnMask(hx + rx * 0.50, hy, rx * 0.32, ry * 0.34, muzzle);
+  const chin = p.pattern === 'colorpoint' ? p.markDark : p.shade;
+  g.ellipseOnMask(hx + rx * 0.18, hy + ry * 0.60, rx * 0.44, ry * 0.19, chin);
+  drawEars(g, style, head);
 }
 
 /* ================================================================== */
@@ -702,46 +871,70 @@ function drawOpenEye(g, style, x, y, color) {
   pixelSafe(g, x, y + 1, color);
   pixelSafe(g, x + 1, y + 1, pal.eyeDark);
 }
-function drawFace(g, style, head, expr) {
-  const pal = style.pal, genome = style.genome;
-  const hx = head.cx, hy = head.cy;
-  const ex = Math.round(hx + 1.2);
-  const yT = Math.round(hy - 3.9), yB = Math.round(hy + 1.9);
-  const nx = Math.round(hx + 3.9), ny = Math.round(hy) - 1;
-  const eyeTop = pal.eye, eyeBot = pal.eye2;
-  const closed = () => {
-    const a = contrastLine(g, ex, yT + 1, pal), b = contrastLine(g, ex, yB, pal);
-    pixelSafe(g, ex, yT + 1, a); pixelSafe(g, ex + 1, yT + 1, a);
-    pixelSafe(g, ex, yB, b); pixelSafe(g, ex + 1, yB, b);
+function eyeAnchors(head) {
+  const { cx: hx, cy: hy, rx, ry } = head;
+  const ex = Math.floor(hx + rx) - 5;
+  return {
+    ex,
+    eyT: Math.round(hy - ry * 0.58 - 1),
+    eyB: Math.round(hy + ry * 0.58 - 1),
+    nx: Math.floor(hx + rx) - 2,
+    ny: Math.round(hy) - 1,
   };
+}
+function drawFace(g, style, head, expr) {
+  const pal = style.pal;
+  const { ex, eyT, eyB, nx, ny } = eyeAnchors(head);
+  const eyeTop = pal.eye, eyeBot = pal.eye2;
   if (expr === 'open') {
-    drawOpenEye(g, style, ex, yT, eyeTop);
-    drawOpenEye(g, style, ex, yB, eyeBot);
+    drawOpenEye(g, style, ex, eyT, eyeTop);
+    drawOpenEye(g, style, ex, eyB, eyeBot);
   } else if (expr === 'closed' || expr === 'sleep') {
-    closed();
+    for (const ey of [eyT, eyB]) {
+      const c = contrastLine(g, ex, ey + 1, pal);
+      pixelSafe(g, ex, ey + 1, c); pixelSafe(g, ex + 1, ey + 1, c);
+      if (expr === 'sleep') pixelSafe(g, ex - 1, ey + 2, c);
+    }
   } else if (expr === 'happy' || expr === 'lick') {
-    const a = contrastLine(g, ex + 1, yT, pal), b = contrastLine(g, ex + 1, yB + 1, pal);
-    pixelSafe(g, ex, yT + 1, a); pixelSafe(g, ex + 1, yT, a); pixelSafe(g, ex + 2, yT + 1, a);
-    pixelSafe(g, ex, yB, b); pixelSafe(g, ex + 1, yB + 1, b); pixelSafe(g, ex + 2, yB, b);
+    const a = contrastLine(g, ex + 1, eyT, pal);
+    pixelSafe(g, ex, eyT + 1, a); pixelSafe(g, ex + 1, eyT, a); pixelSafe(g, ex + 2, eyT + 1, a);
+    const b = contrastLine(g, ex + 1, eyB + 1, pal);
+    pixelSafe(g, ex, eyB, b); pixelSafe(g, ex + 1, eyB + 1, b); pixelSafe(g, ex + 2, eyB, b);
   }
-  // nose: chunky 2x2 pink pixel block
+  // pink nose block with a soft top highlight
   pixelSafe(g, nx, ny, pal.nose); pixelSafe(g, nx + 1, ny, pal.nose);
   pixelSafe(g, nx, ny + 1, pal.nose); pixelSafe(g, nx + 1, ny + 1, pal.nose);
-  const mouth = contrastLine(g, nx - 1, ny + 2, pal);
+  pixelSafe(g, nx, ny, pal.earInner);
+  // philtrum hint
+  const mouth = contrastLine(g, nx, ny + 2, pal);
   pixelSafe(g, nx, ny + 2, mouth);
   if (expr === 'lick') {
     pixelSafe(g, nx - 1, ny + 2, '#ef9c9f');
-    pixelSafe(g, nx - 1, ny + 1, '#e98b90');
+    pixelSafe(g, nx - 1, ny + 3, '#e98b90');
   }
-  if (expr === 'happy') {
-    // tiny smile corners
-    pixelSafe(g, nx - 1, ny + 2, mouth);
+}
+function whiskerStroke(g, pal, x0, y0, x1, y1) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t);
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+    const i2 = y * SIZE + x, c = g.col[i2];
+    if (g.mask[i2] && c && c !== pal.outline) g.col[i2] = pal.whisker;
+    else if (!g.mask[i2]) { g.mask[i2] = 1; g.col[i2] = pal.outline; }
   }
-  // whisker hints on the cheeks
-  const wo = [[1.6, -4.6], [2.8, -4.9], [3.7, -4.1]];
-  for (const [dx, dy] of wo) {
-    pixelSafe(g, hx + dx, hy + dy, pal.whisker);
-    pixelSafe(g, hx + dx, hy - dy, pal.whisker);
+}
+function drawWhiskers(g, style, head) {
+  const p = style.pal, { cx: hx, cy: hy, rx, ry } = head;
+  const bx = Math.floor(hx + rx) - 2.4;
+  for (const side of [-1, 1]) {
+    const sy = hy + side * ry * 0.36;
+    const fan = [
+      [bx + 0.8, sy + side * ry * 0.22, bx + rx * 0.60, sy + side * ry * 0.60],
+      [bx + 1.1, sy + side * ry * 0.06, bx + rx * 0.72, sy + side * ry * 0.32],
+      [bx + 0.9, sy - side * ry * 0.10, bx + rx * 0.62, sy + side * ry * 0.04],
+    ];
+    for (const [x0, y0, x1, y1] of fan) whiskerStroke(g, p, x0, y0, x1, y1);
   }
 }
 
@@ -749,311 +942,316 @@ function drawFace(g, style, head, expr) {
 /*  Tail layout                                                       */
 /* ================================================================== */
 const TAIL_TEMPLATES = {
-  stand: [[0, 0], [-1.5, 0.1], [-2.9, -0.2], [-4.0, -1.0], [-4.6, -2.3], [-4.8, -3.5]],
-  walk: [[0, 0], [-1.5, 0.1], [-2.9, -0.2], [-4.0, -1.0], [-4.6, -2.3], [-4.8, -3.5]],
-  run: [[0, 0], [-1.7, 0.0], [-3.2, -0.2], [-4.5, -0.6], [-5.2, -1.4], [-5.4, -2.5]],
-  play: [[0, 0], [-1.3, -0.1], [-2.4, -0.8], [-2.9, -2.0], [-2.7, -3.3], [-2.2, -4.4]],
-  jump: [[0, 0], [-1.6, 0.1], [-3.1, 0.1], [-4.3, 0.3], [-5.1, 0.7], [-5.5, 1.2]],
-  groom: [[0, 0], [-1.5, -0.1], [-2.8, -0.5], [-3.8, -1.4], [-4.2, -2.7], [-3.9, -3.9]],
-  stretch: [[0, 0], [-1.6, 0.0], [-3.0, -0.1], [-4.1, -0.6], [-4.6, -1.6], [-4.6, -2.7]],
-  interact: [[0, 0], [-1.4, -0.1], [-2.6, -0.7], [-3.3, -1.8], [-3.4, -3.1], [-3.0, -4.2]],
+  idle: [[0, 0], [-1.2, 0.9], [-2.2, 2.4], [-2.6, 4.3], [-1.9, 6.1], [-0.2, 7.4], [2.2, 7.9]],
+  walk: [[0, 0], [-1.2, 0.9], [-2.2, 2.4], [-2.6, 4.3], [-1.9, 6.1], [-0.2, 7.4], [2.2, 7.9]],
+  run: [[0, 0], [-0.6, 1.2], [-1.0, 2.8], [-1.0, 4.5], [-0.3, 6.0], [1.1, 7.0], [2.8, 7.4]],
+  play: [[0, 0], [-0.6, 1.4], [-1.3, 3.1], [-1.2, 4.9], [-0.2, 6.3], [1.4, 6.9], [3.0, 6.5]],
+  jump: [[0, 0], [-0.9, 1.1], [-1.9, 2.5], [-2.5, 4.1], [-2.2, 5.7], [-1.1, 6.9], [0.4, 7.4]],
+  stretch: [[0, 0], [-0.8, 1.3], [-1.6, 3.0], [-1.6, 4.8], [-0.7, 6.2], [0.9, 6.9], [2.7, 6.5]],
+  interact: [[0, 0], [-1.2, 1.0], [-2.1, 2.5], [-2.4, 4.3], [-1.7, 6.0], [-0.1, 7.2], [2.1, 7.7]],
 };
-
 function buildTail(style, kind, body, opts = {}) {
   const ts = style.tailStyle, S = ts.len * (style.genome.tailLen || 1), d = style.genome.tailDir || 1;
+  const b = body;
   let pts;
-  if (kind === 'sit') {
-    const rootX = body.cx - body.rx + 0.6, rootY = body.cy + d * 1.0;
-    const tmpl = [[0, 0], [-1.0, 1.6], [0.3, 3.5], [3.1, 4.4], [6.0, 4.2], [8.1, 3.3], [9.3, 2.4]];
+  if (kind === 'sleep') {
+    const rootX = b.cx - b.rx + 1.6, rootY = b.cy + d * (b.ry * 0.46);
+    const tmpl = [[0, 0], [-1.2, 1.9], [-0.9, 3.9], [0.9, 5.5], [3.8, 6.2], [7.0, 6.0], [9.9, 4.3], [11.6, 2.0]];
+    pts = tmpl.map(([x, y]) => [rootX + x * S, rootY + y * S * d * 0.92]);
+  } else if (kind === 'sit' || kind === 'groom') {
+    const rootX = b.cx - b.rx * 0.60, rootY = b.cy + d * (b.ry * 0.40);
+    const tmpl = kind === 'groom'
+      ? [[0, 0], [-0.9, 1.4], [-0.4, 3.2], [1.4, 4.5], [4.0, 5.0], [6.4, 4.4], [8.0, 3.2]]
+      : [[0, 0], [-0.9, 1.5], [-0.4, 3.3], [1.4, 4.6], [4.0, 5.1], [6.6, 4.5], [8.4, 3.2]];
     pts = tmpl.map(([x, y]) => [rootX + x * S, rootY + y * S * d]);
-  } else if (kind === 'sleep') {
-    const rootX = body.cx - body.rx + 0.6, rootY = body.cy + 1.7;
-    const tmpl = [[0, 0], [0.5, 2.4], [2.8, 4.1], [6.2, 4.9], [9.6, 4.5], [12.4, 3.0], [14.2, 0.9]];
-    pts = tmpl.map(([x, y]) => [rootX + x * S, rootY + y * S]);
   } else {
-    const tmpl = TAIL_TEMPLATES[kind] || TAIL_TEMPLATES.stand;
-    const rootX = body.cx - body.rx + 0.6, rootY = body.cy;
+    const tmpl = TAIL_TEMPLATES[kind] || TAIL_TEMPLATES.idle;
+    const rootX = b.cx - b.rx + 1.7, rootY = b.cy + d * (b.ry * 0.10);
     const sway = opts.tailSway || 0;
     pts = tmpl.map(([x, y], i) => {
       const k = i / (tmpl.length - 1);
-      return [rootX + x * S, rootY + y * S * d + sway * k * k * 1.5 * d];
+      return [rootX + x * S * 0.88, rootY + y * S * d * 0.92 + sway * k * k * 1.7 * d];
     });
   }
-  const minC = ts.radius + 1.5, maxC = SIZE - ts.radius - 1.5;
+  const minC = ts.radius + 1.4, maxC = SIZE - ts.radius - 1.4;
   return pts.map(([x, y]) => [Math.max(minC, Math.min(maxC, x)), Math.max(minC, Math.min(maxC, y))]);
 }
 
 /* ================================================================== */
 /*  Pose composer                                                     */
 /* ================================================================== */
-function overlayPaw(g, style, x, y) {
-  const p = style.pal, col = p.paw;
-  g.ellipse(x, y + 0.4, 2.2, 1.7, p.outline);
-  g.ellipse(x, y, 1.75, 1.25, p.shade);
-  g.ellipse(x, y - 0.2, 1.5, 1.0, col);
-  g.set(Math.round(x + 0.6), Math.round(y), p.shade);
+const POSE_CX = 11.9, POSE_CY = 16.0, POSE_HX = 20.9, POSE_HY = 16.0;
+
+function stubPaw(paw, cx, cy, k = 0.30) {
+  return { ...paw, stub: { dx: (cx - paw.x) * k, dy: (cy - paw.y) * k, rx: (paw.rx ?? 2.1) * 0.70, ry: (paw.ry ?? 1.3) * 0.86 } };
+}
+function pawSet(style, cx, cy, o = {}) {
+  const bRx = style.bRx, bRy = style.bRy;
+  const fx = cx + bRx * (o.frontReach ?? 0.70);
+  const bx = cx - bRx * (o.backReach ?? 0.34);
+  const fy = bRy * (o.frontSpread ?? 0.84) + (o.frontOut ?? 0.95);
+  const by = bRy * (o.backSpread ?? 0.92) + (o.backOut ?? 0.55);
+  const paws = [
+    { x: fx, y: cy - fy, rx: o.frontR ?? 2.05, ry: 1.28 },
+    { x: fx, y: cy + fy, rx: o.frontR ?? 2.05, ry: 1.28 },
+    { x: bx, y: cy - by, rx: o.backR ?? 2.5, ry: 1.34 },
+    { x: bx, y: cy + by, rx: o.backR ?? 2.5, ry: 1.34 },
+  ];
+  return o.stubs ? paws.map(p => stubPaw(p, cx, cy, 0.3)) : paws;
 }
 
 function renderPose(style, o) {
   const { pal } = style;
   const g = new Grid();
   if (o.tail) drawTail(g, o.tail, style);
-  if (o.paws) for (const paw of o.paws) drawPaw(g, paw, style);
+  if (o.paws) {
+    for (const paw of o.paws) {
+      if (!paw.top) drawPawStub(g, paw, style);
+      else if (paw.stub) drawPawStub(g, paw, style);
+    }
+    for (const paw of o.paws) if (!paw.top) drawPaw(g, paw, style);
+  }
   if (o.body) {
-    const b = o.body;
-    g.ellipse(b.cx, b.cy, b.rx, b.ry, pal.shade);
-    g.ellipse(b.cx, b.cy - 0.55, b.rx * 0.95, b.ry * 0.84, pal.base);
-    g.ellipse(b.cx - b.rx * 0.28, b.cy - b.ry * 0.38, b.rx * 0.48, b.ry * 0.3, pal.light);
-    paintCoat(g, style, 'body', b);
+    drawBody(g, style, o.body);
+    if (o.head) {
+      const h = o.head;
+      // soft cast shadow of the head over the shoulders
+      g.ellipseOnMask(h.cx - h.rx - 0.15, h.cy + 0.5, h.rx * 0.44, h.ry * 0.86, pal.shade);
+    }
   }
-  if (o.head) {
-    if (o.ears !== false) drawEars(g, style, o.head);
-    const h = o.head;
-    g.ellipse(h.cx, h.cy, h.rx, h.ry, pal.shade);
-    g.ellipse(h.cx - 0.1, h.cy - 0.45, h.rx * 0.96, h.ry * 0.87, pal.base);
-    g.ellipse(h.cx - h.rx * 0.25, h.cy - h.ry * 0.36, h.rx * 0.5, h.ry * 0.34, pal.light);
-    paintCoat(g, style, 'head', h);
-  }
+  if (o.head) drawHead(g, style, o.head);
   if (style.fluff > 0 && o.fluff !== false) addFluff(g, style, o.body, o.head);
   if (style.hairless) addHairlessDetails(g, style, o.body, o.head);
   if (o.preOutline) o.preOutline(g);
   g.outline(pal.outline);
   if (o.head) {
-    if (o.ears !== false) drawInnerEars(g, style, o.head);
+    drawInnerEars(g, style, o.head);
     if (o.face) drawFace(g, style, o.head, o.face);
   }
-  if (o.paws) for (const paw of o.paws) {
-    if (paw.noToe) continue;
-    const tx = Math.round(paw.x + (paw.toeX ?? 0.3)), ty = Math.round(paw.y + (paw.toeY ?? 0));
-    if (tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE) continue;
-    const i = ty * SIZE + tx, c = g.col[i];
-    if (g.mask[i] && c && c !== pal.outline) g.col[i] = pal.shade;
+  if (o.paws) for (const paw of o.paws) if (!paw.top) drawPawClaws(g, paw, style);
+  if (o.paws) {
+    const topPaws = o.paws.filter(p => p.top);
+    if (topPaws.length) {
+      for (const paw of topPaws) drawPaw(g, paw, style);
+      g.outline(pal.outline);
+      for (const paw of topPaws) { drawPawClaws(g, paw, style); }
+    }
   }
+  if (o.head && o.whiskers !== false) drawWhiskers(g, style, o.head);
   if (o.post) o.post(g);
   return g;
-}
-
-function standardPaws(style, cx, cy, frontX, backX, spread = 0.55) {
-  const topY = cy - style.bRy - spread, botY = cy + style.bRy + spread;
-  return [
-    { x: frontX, y: topY, rx: 1.95, ry: 1.3 },
-    { x: frontX, y: botY, rx: 1.95, ry: 1.3 },
-    { x: backX, y: topY, rx: 1.88, ry: 1.28 },
-    { x: backX, y: botY, rx: 1.88, ry: 1.28 },
-  ];
 }
 
 /* ================================================================== */
 /*  Poses (canonical: facing right)                                   */
 /* ================================================================== */
+function poseIdle(style, frame) {
+  const breath = frame === 1 ? 0.2 : 0;
+  const cx = POSE_CX, cy = POSE_CY, hx = POSE_HX;
+  const body = { cx, cy: cy + breath * 0.22, rx: style.bRx + breath * 0.14, ry: style.bRy + breath * 0.26, kind: 'stand' };
+  const head = { cx: hx, cy: cy + breath * 0.12, rx: style.hRx, ry: style.hRy + breath * 0.10 };
+  const paws = pawSet(style, cx, cy);
+  const tail = buildTail(style, 'idle', body, { tailSway: [0, 0.95, 0.25, -0.95][frame] });
+  return renderPose(style, { body, head, paws, tail, face: frame === 3 ? 'closed' : 'open' });
+}
+
 function poseWalk(style, frame) {
   const { bRx, bRy, hRx, hRy } = style;
-  const cx = 12.7, cy = 16.0, hx = 21.3, hy = 16.0;
-  const ph = frame / 4 * TAU, s = Math.sin(ph);
-  const bob = Math.cos(ph * 2) * 0.16;
-  const spread = 0.55, topY = cy - bRy - spread, botY = cy + bRy + spread;
-  const frontX = 17.2, backX = 8.4;
-  const shiftA = s * 1.25, shiftB = -s * 1.25;
+  const ph = frame / 4 * TAU, s = Math.sin(ph), c = Math.cos(ph);
+  const cx = POSE_CX, cy = POSE_CY + c * 0.10;
+  const body = { cx, cy, rx: bRx + Math.abs(s) * 0.10, ry: bRy * 0.98, kind: 'stand' };
+  const head = { cx: POSE_HX + s * 0.28, cy: cy + 0.06, rx: hRx, ry: hRy };
+  const fX = cx + bRx * 0.70, bX = cx - bRx * 0.34;
+  const fY = bRy * 0.84 + 0.95, bkY = bRy * 0.92 + 0.58;
+  const sw = s * 1.55;
+  const topFwd = sw > 0, botFwd = sw < 0;
   const paws = [
-    { x: frontX + shiftA, y: topY + (frame === 0 ? 0.15 : 0), rx: 1.95, ry: 1.3 },
-    { x: frontX + shiftB, y: botY - (frame === 2 ? 0.15 : 0), rx: 1.95, ry: 1.3 },
-    { x: backX + shiftB, y: topY + (frame === 2 ? 0.15 : 0), rx: 1.88, ry: 1.28 },
-    { x: backX + shiftA, y: botY - (frame === 0 ? 0.15 : 0), rx: 1.88, ry: 1.28 },
+    stubPaw({ x: fX + sw, y: cy - fY + (topFwd ? 0.22 : -0.04), rx: 2.1, ry: 1.25 }, cx, cy + 0.4, 0.3),
+    stubPaw({ x: fX - sw, y: cy + fY - (botFwd ? 0.22 : -0.04), rx: 2.1, ry: 1.25 }, cx, cy + 0.4, 0.3),
+    stubPaw({ x: bX - sw, y: cy - bkY + (botFwd ? 0.16 : -0.04), rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
+    stubPaw({ x: bX + sw, y: cy + bkY - (topFwd ? 0.16 : -0.04), rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
   ];
-  const body = { cx, cy: cy + bob, rx: bRx, ry: bRy };
-  const head = { cx: hx + bob * 0.4, cy: hy + bob, rx: hRx, ry: hRy };
   const tail = buildTail(style, 'walk', body, { tailSway: Math.sin(ph + Math.PI) * 0.95 });
   return renderPose(style, { body, head, paws, tail, face: 'open' });
 }
 
-function poseIdle(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const breath = frame === 1 ? 0.2 : frame === 3 ? 0.12 : 0;
-  const cx = 12.7, cy = 16.0, hx = 21.3, hy = 16.0;
-  const body = { cx, cy: cy + breath * 0.4, rx: bRx + breath * 0.2, ry: bRy + breath };
-  const head = { cx: hx, cy: hy + breath * 0.6, rx: hRx, ry: hRy };
-  const paws = standardPaws(style, cx, cy, 17.2, 8.4);
-  const tail = buildTail(style, 'stand', body, { tailSway: [0, 0.85, 0, -0.85][frame] });
-  return renderPose(style, { body, head, paws, tail, face: frame >= 2 ? 'closed' : 'open' });
-}
-
-function poseSit(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const breath = frame === 1 ? 0.22 : 0;
-  const cx = 12.4, cy = 16.05, hx = 20.6, hy = 16.0;
-  const body = { cx, cy: cy + breath * 0.25, rx: bRx * 0.86, ry: bRy * 1.04 + breath * 0.35 };
-  const head = { cx: hx, cy: hy + breath * 0.5, rx: hRx * 1.04, ry: hRy * 1.02 };
-  const py = hRy * 0.9;
-  const paws = [
-    { x: hx + 0.7, y: cy - py, rx: 1.9, ry: 1.35, toeX: 0.4, toeY: -0.3 },
-    { x: hx + 0.7, y: cy + py, rx: 1.9, ry: 1.35, toeX: 0.4, toeY: 0.3 },
-  ];
-  const tail = buildTail(style, 'sit', body, {});
-  return renderPose(style, { body, head, paws, tail, face: frame >= 2 ? 'closed' : 'open' });
-}
-
 function poseRun(style, frame) {
   const { bRx, bRy, hRx, hRy } = style;
-  const ph = frame / 4 * TAU;
-  const stretch = frame % 2 === 0;
-  const bounce = stretch ? 0 : -0.25;
-  const cy = 16.0 + bounce;
-  const body = { cx: stretch ? 12.1 : 12.8, cy, rx: stretch ? bRx * 1.14 : bRx * 0.99, ry: stretch ? bRy * 0.84 : bRy * 0.96 };
-  const head = { cx: stretch ? 21.9 : 21.0, cy, rx: hRx * 0.98, ry: hRy * 0.98 };
-  const fwd = frame === 0 ? 2.1 : frame === 2 ? 1.5 : 0.5;
-  const back = frame === 0 ? -1.7 : frame === 2 ? -1.2 : 0.4;
-  const topY = cy - body.ry - 0.5, botY = cy + body.ry + 0.5;
+  const stretch = frame === 0 || frame === 2;
+  const f = frame === 2 ? 1.07 : 1;
+  const cx = POSE_CX + (stretch ? -0.15 : 0.25);
+  const cy = POSE_CY + (frame === 1 ? -0.12 : frame === 3 ? 0.12 : 0);
+  const body = { cx, cy, rx: bRx * (stretch ? 1.10 * f : 0.94), ry: bRy * (stretch ? 0.85 : 1.03), kind: 'stand', haunch: stretch ? 0.82 : 1.12 };
+  const head = { cx: POSE_HX + (stretch ? 0.70 + (f - 1) * 8 : -0.35), cy: cy + (stretch ? -0.12 : 0.08), rx: hRx * 0.99, ry: hRy * 0.97 };
+  const reachF = stretch ? 2.0 + (f - 1) * 8 : 0.35;
+  const reachB = stretch ? -1.55 : 0.25;
+  const fX = cx + bRx * 0.70 + reachF, bX = cx - bRx * 0.34 + reachB;
+  const fY = cy + (stretch ? bRy * 0.78 + 1.15 : bRy * 0.82 + 0.85);
+  const bY = cy + (stretch ? bRy * 0.84 + 0.75 : bRy * 0.90 + 0.55);
   const paws = [
-    { x: 17.2 + fwd, y: topY, rx: 2.0, ry: 1.25, toeX: 0.5 },
-    { x: 17.2 + fwd, y: botY, rx: 2.0, ry: 1.25, toeX: 0.5 },
-    { x: 8.4 + back, y: topY, rx: 1.88, ry: 1.22 },
-    { x: 8.4 + back, y: botY, rx: 1.88, ry: 1.22 },
+    stubPaw({ x: fX, y: 2 * cy - fY, rx: 2.05, ry: 1.22 }, cx, cy, 0.34),
+    stubPaw({ x: fX, y: fY, rx: 2.05, ry: 1.22 }, cx, cy, 0.34),
+    stubPaw({ x: bX, y: 2 * cy - bY, rx: 2.45, ry: 1.30 }, cx, cy, 0.34),
+    stubPaw({ x: bX, y: bY, rx: 2.45, ry: 1.30 }, cx, cy, 0.34),
   ];
-  const tail = buildTail(style, 'run', body, { tailSway: Math.sin(ph) * 1.05 });
+  const tail = buildTail(style, 'run', body, { tailSway: Math.sin(frame / 4 * TAU) * 0.9 });
   return renderPose(style, { body, head, paws, tail, face: 'open' });
 }
 
-function posePlay(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const wig = [0, 0.25, 0, -0.25][frame];
-  const cx = 11.9, cy = 16.05;
-  const body = { cx, cy: cy + wig * 0.3, rx: bRx * 0.97, ry: bRy * 0.93 };
-  const head = { cx: 21.0 + wig * 0.3, cy: 16.35 + wig * 0.4, rx: hRx * 0.97, ry: hRy * 0.96 };
-  const topY = cy - bRy - 0.35, botY = cy + bRy + 0.35;
-  const topPaw = [
-    { x: 24.3, y: 11.3 }, { x: 23.1, y: 12.0 }, { x: 21.3, y: 12.7 }, { x: 23.2, y: 11.9 },
-  ][frame];
-  const botPaw = [
-    { x: 21.4, y: 20.5 }, { x: 23.0, y: 20.2 }, { x: 24.4, y: 19.8 }, { x: 23.2, y: 20.3 },
-  ][frame];
+function poseSit(style, frame) {
+  const breath = frame === 1 ? 0.2 : 0;
+  const cx = 11.7, cy = POSE_CY;
+  const body = { cx, cy: cy + breath * 0.12, rx: style.bRx * 0.84, ry: style.bRy * 1.04 + breath * 0.28, kind: 'sit', haunch: 1.15 };
+  const head = { cx: 20.0, cy: cy + breath * 0.10, rx: style.hRx * 1.02, ry: style.hRy * 1.02 + breath * 0.06 };
+  const brx = body.rx, bry = body.ry;
+  const fX = cx + brx * 0.92, fY = style.hRy * 0.88 + 0.35;
+  const hX = cx - brx * 0.36, hY = bry * 0.98 + 0.42;
   const paws = [
-    { x: 8.2, y: topY, rx: 1.85, ry: 1.25 },
-    { x: 8.2, y: botY, rx: 1.85, ry: 1.25 },
-    { x: topPaw.x, y: topPaw.y, rx: 2.15, ry: 1.4, toeX: 0.75 },
-    { x: botPaw.x, y: botPaw.y, rx: 2.15, ry: 1.4, toeX: 0.75 },
+    { x: fX, y: cy - fY, rx: 1.95, ry: 1.24 },
+    { x: fX, y: cy + fY, rx: 1.95, ry: 1.24 },
+    { x: hX, y: cy - hY, rx: 2.42, ry: 1.32 },
+    { x: hX, y: cy + hY, rx: 2.42, ry: 1.32 },
   ];
+  const tail = buildTail(style, 'sit', body, {});
+  return renderPose(style, { body, head, paws, tail, face: frame === 3 ? 'closed' : 'open' });
+}
+
+function posePlay(style, frame) {
+  const wig = [0, 0.26, 0, -0.26][frame];
+  const cx = 11.6, cy = POSE_CY + wig * 0.32;
+  const body = { cx, cy, rx: style.bRx * 0.97, ry: style.bRy * 0.95, kind: 'stand', haunch: 1.08 };
+  const head = { cx: 20.2 + wig * 0.3, cy: 16.1 + wig * 0.45, rx: style.hRx * 1.0, ry: style.hRy * 0.98 };
+  const brx = body.rx, bry = body.ry;
+  const batX = [24.0, 25.2, 24.7, 24.2][frame];
+  const batY = [cy - bry * 0.96 - 0.58, cy - bry * 0.98 - 0.62, cy - bry * 0.86 - 0.6, cy - bry * 0.92 - 0.58][frame];
+  const bat = stubPaw({ x: batX, y: batY, rx: 2.1, ry: 1.34, top: true, toeX: 0.9 }, cx, cy - bry * 0.7, 0.34);
+  const ground = stubPaw({ x: 20.2 + wig * 0.2, y: cy + bry * 0.94 + 0.9, rx: 2.05, ry: 1.28, toeX: 0.75 }, cx + brx * 0.35, cy, 0.32);
+  const hindL = stubPaw({ x: cx - brx * 0.34, y: cy - bry * 0.94 - 0.55 - Math.abs(wig) * 0.1, rx: 2.45, ry: 1.32 }, cx, cy, 0.3);
+  const hindR = stubPaw({ x: cx - brx * 0.34, y: cy + bry * 0.94 + 0.55 + Math.abs(wig) * 0.1, rx: 2.45, ry: 1.32 }, cx, cy, 0.3);
+  const paws = [bat, ground, hindL, hindR];
   const tail = buildTail(style, 'play', body, { tailSway: Math.sin(frame / 4 * TAU + 0.5) * 0.9 });
   return renderPose(style, { body, head, paws, tail, face: frame === 1 ? 'happy' : 'open' });
 }
 
 function poseJump(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
   const air = frame === 1;
-  const cx = air ? 13.0 : 12.6, cy = 16.0;
-  const body = { cx, cy, rx: air ? bRx * 1.14 : bRx * 1.04, ry: air ? bRy * 0.84 : bRy * 0.92 };
-  const head = { cx: air ? 22.0 : 21.7, cy, rx: hRx, ry: hRy };
-  const topY = cy - body.ry - 0.4, botY = cy + body.ry + 0.4;
-  const paws = air ? [
-    { x: 20.1, y: topY + 0.3, rx: 1.9, ry: 1.2 },
-    { x: 20.1, y: botY - 0.3, rx: 1.9, ry: 1.2 },
-    { x: 6.3, y: topY + 0.5, rx: 1.8, ry: 1.2 },
-    { x: 6.3, y: botY - 0.5, rx: 1.8, ry: 1.2 },
-  ] : [
-    { x: 16.3, y: topY, rx: 1.85, ry: 1.22 },
-    { x: 16.3, y: botY, rx: 1.85, ry: 1.22 },
-    { x: 9.2, y: topY, rx: 1.8, ry: 1.2 },
-    { x: 9.2, y: botY, rx: 1.8, ry: 1.2 },
+  const cx = POSE_CX, cy = POSE_CY;
+  if (!air) {
+    const body = { cx, cy, rx: style.bRx * 1.0, ry: style.bRy * 0.90, kind: 'stand', haunch: 1.12 };
+    const head = { cx: 20.6, cy, rx: style.hRx, ry: style.hRy * 0.98 };
+    const paws = pawSet(style, cx, cy, { frontReach: 0.74, backReach: 0.36, frontSpread: 0.82, backSpread: 0.92, stubs: true });
+    const tail = buildTail(style, 'idle', body, { tailSway: -0.3 });
+    return renderPose(style, { body, head, paws, tail, face: 'open' });
+  }
+  const body = { cx, cy, rx: style.bRx * 1.10, ry: style.bRy * 0.84, kind: 'stand', haunch: 0.72 };
+  const head = { cx: 21.0, cy, rx: style.hRx * 0.98, ry: style.hRy * 0.95 };
+  const fY = style.bRy * 0.72 + 1.7, bY = style.bRy * 0.72 + 1.55;
+  const paws = [
+    stubPaw({ x: 21.0, y: cy - fY, rx: 2.15, ry: 1.3 }, cx, cy, 0.35),
+    stubPaw({ x: 21.0, y: cy + fY, rx: 2.15, ry: 1.3 }, cx, cy, 0.35),
+    stubPaw({ x: 6.9, y: cy - bY, rx: 2.45, ry: 1.32 }, cx, cy, 0.35),
+    stubPaw({ x: 6.9, y: cy + bY, rx: 2.45, ry: 1.32 }, cx, cy, 0.35),
   ];
-  const tail = buildTail(style, 'jump', body, { tailSway: air ? 0.5 : -0.2 });
+  const tail = buildTail(style, 'jump', body, { tailSway: 0.5 });
   return renderPose(style, { body, head, paws, tail, face: 'open' });
 }
 
 function poseGroom(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
   const lick = frame === 1 || frame === 2;
-  const cx = 12.4, cy = 16.05;
-  const body = { cx, cy, rx: bRx * 0.88, ry: bRy * 1.02 };
-  const head = { cx: 20.6 + (lick ? 0.2 : 0), cy: 16.0 + (lick ? 0.3 : 0), rx: hRx * 1.03, ry: hRy * 1.01 };
-  const plantedTop = { x: 21.3, y: cy - hRy * 0.9, rx: 1.9, ry: 1.35, toeX: 0.4, toeY: -0.3 };
+  const cx = 11.7, cy = POSE_CY;
+  const body = { cx, cy, rx: style.bRx * 0.84, ry: style.bRy * 1.04, kind: 'sit', haunch: 1.15 };
+  const head = { cx: 20.0 + (lick ? 0.12 : 0), cy: cy + (lick ? 0.32 : 0), rx: style.hRx * 1.02, ry: style.hRy * 1.01 };
+  const brx = body.rx, bry = body.ry;
+  const hX = cx - brx * 0.36, hY = bry * 0.98 + 0.42;
   const raised = frame !== 3;
-  const paws = [plantedTop];
-  if (!raised) paws.push({ x: 21.3, y: cy + hRy * 0.9, rx: 1.9, ry: 1.35, toeX: 0.4, toeY: 0.3 });
-  const tail = buildTail(style, 'sit', body, {});
+  const pawX = 23.0 + (lick ? 0.3 : 0), pawY = 16 + style.hRy * 0.82 + 0.55 - (lick ? 0.2 : 0);
+  const paws = [
+    { x: hX, y: cy - hY, rx: 2.42, ry: 1.32 },
+    { x: hX, y: cy + hY, rx: 2.42, ry: 1.32 },
+    { x: 16.6, y: cy + style.hRy * 0.88 + 0.35, rx: 1.95, ry: 1.24 },
+  ];
+  if (!raised) paws.push({ x: 16.6, y: cy - style.hRy * 0.88 - 0.35, rx: 1.95, ry: 1.24 });
+  else paws.push(stubPaw({ x: pawX, y: pawY, rx: 1.92, ry: 1.26, top: true }, cx + 1.6, cy + style.hRy * 0.62, 0.35));
+  const tail = buildTail(style, 'groom', body, {});
   const face = frame === 3 ? 'open' : (lick ? 'lick' : 'happy');
-  const post = raised ? g => overlayPaw(g, style, 24.5 + (lick ? 0.25 : 0), 18.7 - (lick ? 0.35 : 0)) : null;
+  const post = raised ? g => {
+    const tx = Math.round(pawX - 1.3), ty = Math.round(pawY - 1.35);
+    pixelSafe(g, tx, ty, '#f0a1a4'); pixelSafe(g, tx + 1, ty, '#e98b90');
+  } : null;
   return renderPose(style, { body, head, paws, tail, face, post });
 }
 
 function poseStretch(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
   const deep = frame === 1;
-  const cx = deep ? 13.0 : 12.7, cy = 16.1 + (deep ? 0.1 : 0);
-  const body = { cx, cy, rx: deep ? bRx * 1.2 : bRx * 1.08, ry: deep ? bRy * 0.82 : bRy * 0.92 };
-  const hx = deep ? 22.6 : 22.0;
-  const head = { cx: hx, cy: cy + 0.35, rx: hRx * (deep ? 0.96 : 0.99), ry: hRy * (deep ? 0.93 : 0.97) };
-  const spread = 0.35;
+  const cx = 11.6 - (deep ? 0.15 : 0), cy = POSE_CY;
+  const body = { cx, cy, rx: style.bRx * (deep ? 1.14 : 1.05), ry: style.bRy * (deep ? 0.84 : 0.92), kind: 'stand', haunch: deep ? 0.78 : 0.92 };
+  const head = { cx: POSE_HX + (deep ? 0.85 : 0.45), cy: cy + (deep ? 0.22 : 0.08), rx: style.hRx * (deep ? 0.97 : 0.99), ry: style.hRy * (deep ? 0.94 : 0.97) };
+  const brx = body.rx, bry = body.ry;
+  const fpX = cx + brx * 0.72 + (deep ? 2.1 : 1.25);
+  const fpY = deep ? style.hRy * 0.74 + 1.0 : style.hRy * 0.80 + 0.86;
+  const bpX = cx - brx * 0.36, bpY = bry * 0.98 + 0.5;
   const paws = [
-    { x: hx + 2.0, y: cy - hRy * (deep ? 0.88 : 0.82), rx: 2.0, ry: 1.22, toeX: 0.7, toeY: -0.2 },
-    { x: hx + 2.0, y: cy + hRy * (deep ? 0.88 : 0.82), rx: 2.0, ry: 1.22, toeX: 0.7, toeY: 0.2 },
-    { x: 8.0, y: cy - bRy * 0.92 - spread, rx: 1.85, ry: 1.2 },
-    { x: 8.0, y: cy + bRy * 0.92 + spread, rx: 1.85, ry: 1.2 },
+    stubPaw({ x: fpX, y: cy - fpY, rx: 2.15, ry: 1.28 }, cx + brx * 0.4, cy - bry * 0.5, 0.3),
+    stubPaw({ x: fpX, y: cy + fpY, rx: 2.15, ry: 1.28 }, cx + brx * 0.4, cy + bry * 0.5, 0.3),
+    stubPaw({ x: bpX, y: cy - bpY, rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
+    stubPaw({ x: bpX, y: cy + bpY, rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
   ];
   const tail = buildTail(style, 'stretch', body, { tailSway: deep ? 0.6 : -0.2 });
   return renderPose(style, { body, head, paws, tail, face: deep ? 'happy' : 'closed' });
 }
 
 function poseInteract(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
   const sniff = frame === 1;
-  const cx = 13.0, cy = 16.05;
-  const body = { cx, cy, rx: bRx, ry: bRy * 0.98 };
-  const head = { cx: 21.6 + (sniff ? 0.7 : 0), cy: 16.0 + (sniff ? 0.3 : 0), rx: hRx, ry: hRy * 0.97 };
-  const paws = standardPaws(style, cx, cy, 17.5, 8.6, 0.55);
-  const tail = buildTail(style, 'interact', body, { tailSway: sniff ? 0.85 : -0.3 });
-  const post = sniff ? g => {
-    const nx = Math.round(head.cx + 4.2), ny = Math.round(head.cy) - 1;
-    pixelSafe(g, nx + 2, ny, style.pal.whisker);
-    pixelSafe(g, nx + 3, ny - 1, style.pal.whisker);
-  } : null;
-  return renderPose(style, { body, head, paws, tail, face: sniff ? 'happy' : 'open', post });
+  const cx = POSE_CX, cy = POSE_CY;
+  const body = { cx, cy, rx: style.bRx, ry: style.bRy * 0.98, kind: 'stand' };
+  const head = { cx: POSE_HX + (sniff ? 0.75 : 0), cy: cy + (sniff ? 0.16 : 0), rx: style.hRx, ry: style.hRy * (sniff ? 0.97 : 1) };
+  const paws = pawSet(style, cx, cy, { frontOut: sniff ? 0.82 : 0.95 });
+  const tail = buildTail(style, 'interact', body, { tailSway: sniff ? 0.9 : -0.3 });
+  return renderPose(style, { body, head, paws, tail, face: sniff ? 'happy' : 'open' });
 }
 
 function poseEat(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const bob = frame === 1 ? 0.55 : 0;
-  const cx = 11.9, cy = 16.0;
-  const body = { cx, cy, rx: bRx * 0.98, ry: bRy * 0.94 };
-  const head = { cx: 21.3 + bob * 0.7, cy: 16.0 + bob * 0.6, rx: hRx * 0.96, ry: hRy * 0.94 };
-  const paws = standardPaws(style, cx, cy, 17.0, 8.3, 0.5);
-  const tail = buildTail(style, 'stand', body, { tailSway: frame ? 0.7 : -0.5 });
+  const bob = frame === 1 ? 0.5 : 0;
+  const cx = POSE_CX, cy = POSE_CY;
+  const body = { cx, cy, rx: style.bRx * 1.0, ry: style.bRy * 0.95, kind: 'stand' };
+  const head = { cx: POSE_HX + bob * 0.62, cy: cy + bob * 0.5, rx: style.hRx * 0.97, ry: style.hRy * 0.94 };
+  const paws = pawSet(style, cx, cy, { frontOut: 0.9 });
+  const tail = buildTail(style, 'idle', body, { tailSway: frame ? 0.7 : -0.5 });
   const post = frame ? g => {
-    const tx = Math.round(head.cx + 3.6), ty = Math.round(head.cy + 2.2);
-    pixelSafe(g, tx, ty, '#ef9c9f'); pixelSafe(g, tx + 1, ty, '#e98b90');
+    const tx = Math.round(head.cx + head.rx * 0.56), ty = Math.round(head.cy + head.ry * 0.30);
+    pixelSafe(g, tx, ty, '#ef9c9f'); pixelSafe(g, tx, ty + 1, '#e98b90');
   } : null;
-  return renderPose(style, { body, head, paws, tail, face: frame ? 'happy' : 'open', post });
+  return renderPose(style, { body, head, paws, tail, face: frame ? 'lick' : 'open', post });
 }
 
 function poseScratch(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const cx = 12.2, cy = 15.95;
-  const body = { cx, cy, rx: bRx * 0.98, ry: bRy * 0.94 };
-  const head = { cx: 21.2, cy: 16.0, rx: hRx * 0.97, ry: hRy * 0.96 };
-  const topY = cy - bRy - 0.35, botY = cy + bRy + 0.35;
-  const topReach = [2.6, 1.6, -0.4, 0.6][frame];
-  const botReach = [-0.4, 0.6, 2.6, 1.6][frame];
-  const topPaw = { x: 22.8 + topReach, y: 12.0, rx: 2.1, ry: 1.35, toeX: 0.65 };
-  const botPaw = { x: 22.8 + botReach, y: 20.0, rx: 2.1, ry: 1.35, toeX: 0.65 };
+  const cx = POSE_CX, cy = POSE_CY;
+  const body = { cx, cy, rx: style.bRx * 0.98, ry: style.bRy * 0.94, kind: 'stand', haunch: 1.08 };
+  const head = { cx: POSE_HX, cy, rx: style.hRx * 0.98, ry: style.hRy * 0.97 };
+  const brx = body.rx, bry = body.ry;
+  const reachT = [2.2, 1.1, -0.5, 0.4][frame];
+  const reachB = [-0.5, 0.4, 2.2, 1.1][frame];
+  const sY = style.hRy * 0.86 + 1.1;
+  const topPaw = stubPaw({ x: 20.7 + reachT, y: cy - sY, rx: 2.1, ry: 1.30, top: true, toeX: 0.9, claws: reachT > 1.4 ? 2 : 0 }, cx + brx * 0.5, cy - bry * 0.62, 0.34);
+  const botPaw = stubPaw({ x: 20.7 + reachB, y: cy + sY, rx: 2.1, ry: 1.30, top: true, toeX: 0.9, claws: reachB > 1.4 ? 2 : 0 }, cx + brx * 0.5, cy + bry * 0.62, 0.34);
   const paws = [
-    { x: 8.2, y: topY, rx: 1.85, ry: 1.25 },
-    { x: 8.2, y: botY, rx: 1.85, ry: 1.25 },
     topPaw, botPaw,
+    stubPaw({ x: cx - brx * 0.34, y: cy - bry * 0.92 - 0.55, rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
+    stubPaw({ x: cx - brx * 0.34, y: cy + bry * 0.92 + 0.55, rx: 2.45, ry: 1.32 }, cx, cy, 0.3),
   ];
   const tail = buildTail(style, 'play', body, { tailSway: Math.sin(frame / 4 * TAU) * 0.8 });
-  const claws = [];
-  if (frame === 0 || frame === 1) claws.push([topPaw.x + 2.0, topPaw.y - 0.3]);
-  if (frame === 2 || frame === 3) claws.push([botPaw.x + 2.0, botPaw.y + 0.3]);
-  const post = g => { for (const [x, y] of claws) g.set(Math.round(x), Math.round(y), '#fff4dc'); };
-  return renderPose(style, { body, head, paws, tail, face: 'open', post });
+  return renderPose(style, { body, head, paws, tail, face: 'open' });
 }
 
 function poseSleep(style, frame) {
-  const { bRx, bRy, hRx, hRy } = style;
-  const breath = frame === 1 ? 0.4 : 0;
-  const bx = 13.7, by = 16.9 + (frame === 1 ? 0.15 : 0);
-  const body = { cx: bx, cy: by, rx: bRx * 1.36, ry: bRy * 1.3 + breath * 0.5 };
-  const hx = 20.6, hy = 15.2 + (frame === 1 ? 0.25 : 0);
-  const head = { cx: hx, cy: hy, rx: hRx * 0.94, ry: hRy * 0.92 };
-  const paws = [{ x: hx + 0.9, y: hy + 4.1, rx: 1.8, ry: 1.2, noToe: true }];
+  const breath = frame === 1 ? 0.42 : 0;
+  const bx = 12.4, by = 16.6 + (frame === 1 ? 0.08 : 0);
+  const body = { cx: bx, cy: by, rx: style.bRx * 1.24, ry: style.bRy * 1.27 + breath * 0.42, kind: 'curl' };
+  const head = { cx: 19.4, cy: 15.75 + (frame === 1 ? 0.16 : 0), rx: style.hRx * 0.94, ry: style.hRy * 0.94 + breath * 0.08 };
+  const paws = [
+    { x: 21.5, y: 20.1 + (frame === 1 ? 0.1 : 0), rx: 1.85, ry: 1.2, noToe: true },
+    { x: 18.7, y: 21.9 + (frame === 1 ? 0.12 : 0), rx: 1.95, ry: 1.24, noToe: true },
+  ];
   const tail = buildTail(style, 'sleep', body, {});
   return renderPose(style, { body, head, paws, tail, face: 'sleep' });
 }
