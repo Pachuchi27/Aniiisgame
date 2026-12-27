@@ -636,7 +636,8 @@ function drawCat(ctx2, cat, animT) {
   const vis = catVisual(cat, animT);
   if (vis.special === 'hide') return;
   const onSurface = cat.surface !== 'floor';
-  drawCatShadow(ctx2, cat.x, cat.y, 12.5, 5.6, vis.z > 0.2 ? 0.13 : onSurface ? 0.17 : 0.2);
+  // Side-view cats stand on their paws around y+11 in sprite space; keep the contact shadow right under them.
+  drawCatShadow(ctx2, cat.x, cat.y + 6.5, 12.5, 5.4, vis.z > 0.2 ? 0.13 : onSurface ? 0.17 : 0.2);
   const spr = catSprite(cat, vis);
   const lift = vis.z * 0.72;
   const bob = 0;
