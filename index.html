@@ -90,7 +90,10 @@
         <section class="panel family-panel">
           <div class="panel-head">
             <h2>La familia</h2>
-            <span class="panel-tag">3 gatitos</span>
+            <div class="panel-head-actions">
+              <button id="btn-gatoteca" class="mini-btn" type="button" title="Explorar razas, pelajes y ojos gatunos">Gatoteca</button>
+              <span class="panel-tag">3 gatitos</span>
+            </div>
           </div>
           <div id="cat-cards" class="cat-cards"></div>
         </section>
@@ -118,6 +121,43 @@
       </aside>
     </main>
     <footer class="footnote">Hecho con pixels, madera clara y muchos ronroneos. <span>·</span> Teclas: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> elegir gatito · <kbd>P</kbd> mimar · <kbd>Z</kbd> zonas · <kbd>Espacio</kbd> pausa</footer>
+  </div>
+
+  <div id="gatoteca" class="modal" role="dialog" aria-modal="true" aria-labelledby="gatoteca-title" hidden>
+    <div class="modal-backdrop" data-gatoteca-close></div>
+    <div class="modal-card">
+      <header class="modal-head">
+        <div>
+          <span class="tiny-label">ARCHIVO FELINO</span>
+          <h2 id="gatoteca-title">Gatoteca</h2>
+        </div>
+        <button id="gatoteca-close" class="icon-btn" type="button" aria-label="Cerrar gatoteca" title="Cerrar (Esc)">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h3v2h2v2h2V5h2V3h3v3h-2v2h-2v2h2v2h2v3h-3v-2H8v-2H6v2H3v-3h2v-2h2V8H5V6H3z" fill="currentColor"/></svg>
+        </button>
+      </header>
+      <div class="gatoteca-preview">
+        <canvas id="gatoteca-canvas" width="128" height="128" aria-label="Vista previa animada del gatito"></canvas>
+        <div class="gatoteca-info">
+          <strong id="gatoteca-breed">Ragdoll</strong>
+          <p id="gatoteca-desc"></p>
+          <div id="gatoteca-traits" class="gatoteca-traits"></div>
+          <div class="gatoteca-meta"><span id="gatoteca-coat"></span><span id="gatoteca-eye">Ojos azules</span></div>
+        </div>
+      </div>
+      <div class="gatoteca-group">
+        <div class="gatoteca-label"><span>Razas</span><small id="gatoteca-breed-count"></small></div>
+        <div id="gatoteca-breeds" class="chip-row" role="group" aria-label="Razas"></div>
+      </div>
+      <div class="gatoteca-group">
+        <div class="gatoteca-label"><span>Pelajes</span><small id="gatoteca-coat-count"></small></div>
+        <div id="gatoteca-coats" class="chip-row" role="group" aria-label="Pelajes"></div>
+      </div>
+      <div class="gatoteca-group">
+        <div class="gatoteca-label"><span>Ojos</span><small>según la raza</small></div>
+        <div id="gatoteca-eyes" class="chip-row" role="group" aria-label="Color de ojos"></div>
+      </div>
+      <p class="gatoteca-note">Cada combinación genera un gatito único: silueta, orejas, cola y patrón salen de su genética. <span>·</span> <kbd>Esc</kbd> para cerrar</p>
+    </div>
   </div>
   <script type="module" src="js/game.js"></script>
 </body>

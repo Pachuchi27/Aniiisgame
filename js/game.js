@@ -1,6 +1,9 @@
 import { W, H, HOTSPOTS, HIDE, buildArt, drawLights } from './art.js';
-import { PALETTES, buildCatSprites, drawCatShadow } from './cats.js';
-import { clamp, pRound, pHeart, pText, pTextWidth, pEllipse } from './pix.js';
+import {
+  BREEDS, BREED_BY_ID, COATS, COAT_BY_ID, EYES, makeGenome, buildCatSprites, buildCatPreview,
+  drawCatShadow, drawHiddenPeek as drawHiddenPeekSprite,
+} from './cats.js';
+import { clamp, pRound, pHeart, pText, pTextWidth } from './pix.js';
 import { SFX, iconSvg, MISSION_POOL } from './icons.js';
 import { createCat, orderCat, updateCat, NEED_KEYS, ACT_DUR } from './world.js';
 
@@ -17,17 +20,16 @@ const btnPet = $('btn-pet'), btnZones = $('btn-zones'), btnSound = $('btn-sound'
 const selPortrait = $('selected-portrait'), selName = $('sel-name'), selStatus = $('sel-status'), hintText = $('hint-text');
 const levelLabel = $('level-label'), xpFill = $('xp-fill'), scoreEl = $('score'), moodEl = $('mood');
 const footnote = document.querySelector('.footnote');
+const selectedCatEl = document.querySelector('.selected-cat');
+const btnGatoteca = $('btn-gatoteca'), gatotecaEl = $('gatoteca'), gatotecaCanvas = $('gatoteca-canvas');
+const gBreed = $('gatoteca-breed'), gDesc = $('gatoteca-desc'), gTraits = $('gatoteca-traits'), gCoat = $('gatoteca-coat'), gEye = $('gatoteca-eye');
+const gBreeds = $('gatoteca-breeds'), gCoats = $('gatoteca-coats'), gEyes = $('gatoteca-eyes');
 ctx.imageSmoothingEnabled = false;
 
 const art = buildArt();
-const sprites = {
-  luna: buildCatSprites(PALETTES.luna),
-  mochi: buildCatSprites(PALETTES.mochi),
-  canela: buildCatSprites(PALETTES.canela),
-};
+const sprites = {};
 const HS_BY_ID = Object.fromEntries(HOTSPOTS.map(h => [h.id, h]));
 
-const PALETTE_FOR = id => PALETTES[id];
 const NEED_ICONS = {
   energia: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M9 1h3L9 7h3l-5 8 1-6H5z" fill="currentColor"/></svg>',
   juego: '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M5 2h2v3H5zm4 0h2v3H9zM2 6h3v3H2zm9 0h3v3h-3zM5 10h6v4H9v-1H7v1H5z" fill="currentColor"/></svg>',
@@ -48,10 +50,27 @@ const game = {
 const xpForLevel = lvl => 35 + (lvl - 1) * 22;
 
 const CAT_DEFS = [
-  { id: 'luna', name: 'Luna', trait: 'Dormilona', paletteId: 'luna', needs: { energia: 46, juego: 40, carino: 52, comida: 44 } },
-  { id: 'mochi', name: 'Mochi', trait: 'Juguetona', paletteId: 'mochi', needs: { energia: 76, juego: 30, carino: 46, comida: 56 } },
-  { id: 'canela', name: 'Canela', trait: 'Mimosa', paletteId: 'canela', needs: { energia: 63, juego: 49, carino: 34, comida: 71 } },
+  {
+    id: 'luna', name: 'Luna', trait: 'Dormilona',
+    genome: makeGenome(7301, { breedId: 'ragdoll', coatId: 'colorpoint', eye: 'blue', patternSeed: 1207 }),
+    needs: { energia: 46, juego: 40, carino: 52, comida: 44 },
+  },
+  {
+    id: 'mochi', name: 'Mochi', trait: 'Juguetona',
+    genome: makeGenome(7302, { breedId: 'scottish_fold', coatId: 'black_white', eye: 'amber', patternSeed: 2241 }),
+    needs: { energia: 76, juego: 30, carino: 46, comida: 56 },
+  },
+  {
+    id: 'canela', name: 'Canela', trait: 'Mimosa',
+    genome: makeGenome(7303, { breedId: 'bengal', coatId: 'spotted', eye: 'green', patternSeed: 3389 }),
+    needs: { energia: 63, juego: 49, carino: 34, comida: 71 },
+  },
 ];
+for (const def of CAT_DEFS) sprites[def.id] = buildCatSprites(def.genome);
+const breedOf = cat => BREED_BY_ID[cat.genome.breedId] || BREEDS[0];
+const coatOf = cat => COAT_BY_ID[cat.genome.coatId] || COATS[0];
+const eyeOf = cat => EYES[cat.genome.eye] || EYES.amber;
+const genomeLine = cat => `${breedOf(cat).name} · ${coatOf(cat).name} · ojos ${eyeOf(cat).plural}`;
 const STARTS = {
   luna: { x: 130, y: 134, surface: 'sofa', facing: 1, state: 'sleep', action: 'sofa_sleep', actionMax: ACT_DUR.sofa_sleep },
   mochi: { x: 296, y: 234, surface: 'floor', facing: 2, state: 'idle', idleTimer: 5.5 },
@@ -123,10 +142,17 @@ function updateHeader() {
 }
 
 function statusFor(cat) {
+  if (cat.state === 'idle' && cat.micro) {
+    if (cat.micro === 'sit') return 'Sentadita mirando el living';
+    if (cat.micro === 'groom') return 'Acicalándose el pelito';
+    if (cat.micro === 'stretch') return 'Estirando patitas';
+    if (cat.micro === 'interact') return 'Olisqueando a su compi';
+  }
   switch (cat.state) {
     case 'sleep': return 'Durmiendo en el sofá';
     case 'rest': return 'Descansando en la alfombra';
     case 'hide': return 'Escondida bajo el sofá';
+    case 'friend': { const f = cat.friendId ? catById(cat.friendId) : null; return f ? `Olisqueando a ${f.name}` : 'Saludando a su compi'; }
     case 'table': return 'Saltando en la mesa';
     case 'table_play': return 'Jugando con la taza';
     case 'dresser': return 'Explorando la cómoda';
@@ -134,6 +160,7 @@ function statusFor(cat) {
     case 'scratch': return 'Afila sus uñitas';
     case 'eat': return 'Ñam ñam, comiendo';
     case 'move':
+      if (cat.pending?.act === 'friend') { const f = cat.pending.friendId ? catById(cat.pending.friendId) : null; return `Yendo a saludar a ${f ? f.name : 'su compi'}`; }
       if (cat.pending) return `Yendo a ${cat.pending.label.toLowerCase()}`;
       if (cat.auto) return 'Paseando por el living';
       if (cat.surface === 'floor' && cat.step?.toSurface === 'floor' && cat.x > 90 && cat.x < 104) return 'Saliendo de su escondite';
@@ -150,14 +177,17 @@ function statusFor(cat) {
 function buildCatCards() {
   catCardsEl.innerHTML = '';
   for (const cat of game.cats) {
-    const sp = sprites[cat.paletteId];
+    const sp = sprites[cat.id];
+    const breed = breedOf(cat), coat = coatOf(cat), eye = eyeOf(cat);
     const card = document.createElement('button');
     card.type = 'button'; card.className = 'cat-card'; card.dataset.id = cat.id;
     card.setAttribute('aria-pressed', 'false');
+    card.title = `${cat.name}: ${breed.name} · ${coat.name} · ojos ${eye.plural}`;
     card.innerHTML = `
       <canvas class="cat-avatar" width="32" height="32" aria-hidden="true"></canvas>
       <div class="cat-main">
         <div class="cat-top"><span class="cat-name">${cat.name}</span><span class="cat-trait">${cat.trait}</span></div>
+        <div class="cat-breed"><b>${breed.name}</b><i>·</i><span>${coat.name}</span></div>
         <div class="cat-status"><i class="mood-dot"></i><span class="status-text"></span></div>
       </div>
       <div class="cat-needs">
@@ -228,16 +258,115 @@ function defaultHint() {
 function drawPortrait(cat) {
   const p = selPortrait.getContext('2d'); p.imageSmoothingEnabled = false;
   p.clearRect(0, 0, 32, 32);
-  const sp = sprites[cat.paletteId];
+  const sp = sprites[cat.id];
   p.drawImage(cat.state === 'sleep' || cat.state === 'rest' ? sp.sleep[0] : sp.idle[0][1], 0, 0);
 }
 
 function refreshSelected(force = false) {
   const c = selectedCat();
-  if (force) drawPortrait(c);
+  if (force) { drawPortrait(c); if (selectedCatEl) selectedCatEl.title = `${c.name}: ${genomeLine(c)}`; }
   if (force || selName.textContent !== c.name) selName.textContent = c.name;
   const st = statusFor(c);
   if (selStatus.textContent !== st) selStatus.textContent = st;
+}
+
+/* ================================================================== */
+/*  Gatoteca: breed, coat and eye archive                             */
+/* ================================================================== */
+const gatoteca = {
+  open: false, breedId: BREEDS[0].id, coatId: COATS[0].id, eye: BREEDS[0].eyes[0],
+  spriteSet: null, lastFocus: null,
+};
+const SHOWCASE = ['idle', 'walk', 'run', 'sit', 'play', 'groom', 'stretch', 'jump', 'interact', 'sleep', 'eat', 'scratch'];
+
+function gatotecaGenome() {
+  const bi = Math.max(0, BREEDS.findIndex(b => b.id === gatoteca.breedId));
+  const ci = Math.max(0, COATS.findIndex(c => c.id === gatoteca.coatId));
+  const seed = 5100 + bi * 101 + ci * 17;
+  return makeGenome(seed, { breedId: gatoteca.breedId, coatId: gatoteca.coatId, eye: gatoteca.eye, patternSeed: 900 + bi * 131 + ci * 29 });
+}
+function updateGatoteca(rebuild = false) {
+  const breed = BREED_BY_ID[gatoteca.breedId] || BREEDS[0];
+  const coat = COAT_BY_ID[gatoteca.coatId] || COATS[0];
+  if (!breed.eyes.includes(gatoteca.eye)) gatoteca.eye = breed.eyes[0];
+  const eye = EYES[gatoteca.eye] || EYES.amber;
+  gBreed.textContent = breed.name;
+  gDesc.textContent = breed.desc;
+  gTraits.innerHTML = breed.traits.map(t => `<span>${t}</span>`).join('');
+  gCoat.textContent = coat.name;
+  gEye.innerHTML = `<i class="eye-swatch" style="background:${eye.hex}"></i>Ojos ${eye.plural}`;
+  for (const btn of gBreeds.querySelectorAll('[data-breed]')) btn.setAttribute('aria-pressed', String(btn.dataset.breed === breed.id));
+  for (const btn of gCoats.querySelectorAll('[data-coat]')) btn.setAttribute('aria-pressed', String(btn.dataset.coat === coat.id));
+  gEyes.innerHTML = breed.eyes.map(id => {
+    const e = EYES[id] || EYES.amber;
+    return `<button class="chip" type="button" data-eye="${id}" aria-pressed="${id === gatoteca.eye}"><i class="eye-swatch" style="background:${e.hex}"></i>${e.name}</button>`;
+  }).join('');
+  if (rebuild || !gatoteca.spriteSet) gatoteca.spriteSet = buildCatSprites(gatotecaGenome());
+}
+function initGatoteca() {
+  gBreeds.innerHTML = BREEDS.map(b => `<button class="chip" type="button" data-breed="${b.id}" aria-pressed="false">${b.name}</button>`).join('');
+  gCoats.innerHTML = COATS.map(c => `<button class="chip" type="button" data-coat="${c.id}" aria-pressed="false"><i class="swatch" style="background:${c.base}"></i>${c.name}</button>`).join('');
+  $('gatoteca-breed-count').textContent = `${BREEDS.length} razas`;
+  $('gatoteca-coat-count').textContent = `${COATS.length} pelajes`;
+  gBreeds.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-breed]'); if (!btn) return;
+    gatoteca.breedId = btn.dataset.breed;
+    gatoteca.eye = (BREED_BY_ID[gatoteca.breedId] || BREEDS[0]).eyes[0];
+    SFX.unlock(); SFX.play('toggle'); updateGatoteca(true);
+  });
+  gCoats.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-coat]'); if (!btn) return;
+    gatoteca.coatId = btn.dataset.coat;
+    SFX.unlock(); SFX.play('toggle'); updateGatoteca(true);
+  });
+  gEyes.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-eye]'); if (!btn) return;
+    gatoteca.eye = btn.dataset.eye;
+    SFX.unlock(); SFX.play('toggle'); updateGatoteca(true);
+  });
+  updateGatoteca(true);
+  btnGatoteca.addEventListener('click', openGatoteca);
+  $('gatoteca-close').addEventListener('click', closeGatoteca);
+  gatotecaEl.addEventListener('pointerdown', ev => { if (ev.target.closest('[data-gatoteca-close]')) closeGatoteca(); });
+}
+function openGatoteca() {
+  if (gatoteca.open) return;
+  const g = selectedCat().genome;
+  gatoteca.breedId = g.breedId; gatoteca.coatId = g.coatId; gatoteca.eye = g.eye;
+  gatoteca.open = true; gatoteca.lastFocus = document.activeElement;
+  updateGatoteca(true);
+  gatotecaEl.hidden = false; document.body.classList.add('modal-open');
+  SFX.unlock(); SFX.play('toggle');
+  hideTooltip();
+  $('gatoteca-close').focus();
+}
+function closeGatoteca() {
+  if (!gatoteca.open) return;
+  gatoteca.open = false; gatotecaEl.hidden = true; document.body.classList.remove('modal-open');
+  SFX.play('toggle');
+  const prev = gatoteca.lastFocus; gatoteca.lastFocus = null;
+  // restore focus after the closing click/pointer event finishes
+  if (prev && prev.focus) setTimeout(() => { if (!gatoteca.open) prev.focus(); }, 0);
+}
+function drawGatotecaPreview(animT) {
+  const set = gatoteca.spriteSet; if (!set) return;
+  const c = gatotecaCanvas.getContext('2d'); c.imageSmoothingEnabled = false;
+  c.fillStyle = '#3f3228'; c.fillRect(0, 0, 128, 128);
+  // tiny pixel rug so the cat feels at home
+  c.fillStyle = 'rgba(20,14,10,.35)'; c.fillRect(20, 98, 88, 14);
+  c.fillStyle = '#554336'; c.fillRect(24, 94, 80, 14);
+  c.fillStyle = '#6a5544'; c.fillRect(28, 96, 72, 10);
+  c.fillStyle = 'rgba(255,236,203,.14)'; c.fillRect(32, 97, 64, 2);
+  const segDur = 1.7, t = (animT + 0.2) % (SHOWCASE.length * segDur), idx = Math.floor(t / segDur), local = t - idx * segDur;
+  const pose = SHOWCASE[idx];
+  let spr;
+  if (pose === 'sleep') spr = set.sleep[Math.floor(local * 1.2) % 2];
+  else {
+    const frames = set[pose] || set.idle;
+    const fps = pose === 'idle' || pose === 'sit' ? 1.5 : pose === 'run' ? 11 : pose === 'walk' ? 8 : (pose === 'stretch' || pose === 'interact') ? 2.4 : pose === 'jump' ? 5 : 5;
+    spr = frames[Math.floor(local * fps) % frames.length][0];
+  }
+  c.drawImage(spr, 0, 0, 32, 32, 0, 0, 128, 128);
 }
 
 /* ---------- tooltip ---------- */
@@ -277,6 +406,7 @@ function petSelected(fromTouch = false) {
   SFX.unlock();
   cat.needs.carino = clamp(cat.needs.carino + 12, 0, 100);
   cat.petFlash = 0.55;
+  cat.micro = null; cat.microTime = 0; cat.microTimer = 3 + Math.random() * 3;
   game.onMission('pet', cat);
   if (cat.state === 'idle') cat.idleTimer = Math.max(cat.idleTimer, 3.5);
   if (cat.wantPetsTimer < 2) cat.wantPetsTimer = 6;
@@ -313,7 +443,7 @@ function addMarker(hs, cat) {
   const hidden = hs.act === 'hide';
   const x = hidden ? HIDE.approach.x : hs.target.x;
   const y = hidden ? HIDE.approach.y : hs.target.y;
-  game.markers.push({ x, y, t: 0, life: 1.25, col: cat.paletteId === 'mochi' ? '#f0e7d6' : '#ffe2a8' });
+  game.markers.push({ x, y, t: 0, life: 1.25, col: cat.id === 'mochi' ? '#f0e7d6' : '#ffe2a8' });
 }
 
 game.bubble = (cat, text, life = 1.2) => showBubble(cat, text, life);
@@ -430,7 +560,8 @@ function processHover(ev, force = false) {
   game.hoverKey = key;
   if (c) {
     const sel = c.id === game.selectedId;
-    showTooltip('cat', c.name, sel ? 'Ya elegida · otro clic para mimarla' : 'Haz clic para elegirla', 'heart', ev);
+    const line = `${breedOf(c).name} · ${coatOf(c).name}`;
+    showTooltip('cat', c.name, sel ? `${line} · ya elegida` : `${line} · clic para elegir`, 'heart', ev);
   } else if (hs) {
     const sel = selectedCat();
     showTooltip('spot', hs.label, `${hs.action} · ${sel.name}`, hs.icon, ev);
@@ -461,27 +592,42 @@ function handleTap(ev) {
 function catVisual(cat, animT) {
   let pose = 'idle', frame = 0, dir = cat.facing, z = cat.hopZ || 0, special = null;
   if (cat.state === 'move' && cat.step) {
-    if (cat.step.type === 'hop') { pose = 'jump'; frame = 0; }
-    else { pose = 'walk'; frame = Math.floor(cat.walkPhase) % 4; }
+    if (cat.step.type === 'hop') { pose = 'jump'; frame = cat.step.t > 0.5 ? 1 : 0; }
+    else {
+      const speed = cat.step.speed || (cat.auto ? 46 : 68);
+      const running = speed >= 66;
+      pose = running ? 'run' : 'walk';
+      frame = Math.floor(cat.walkPhase * (running ? 1.35 : 1.1)) % 4;
+    }
   } else {
+    const s = cat.seed;
     switch (cat.state) {
-      case 'sleep': special = 'sleep'; break;
-      case 'rest': special = 'sleepLeft'; break;
+      case 'sleep': special = 'sleep'; frame = Math.floor(animT * 0.9 + s * 2) % 2; break;
+      case 'rest': special = 'sleepLeft'; frame = Math.floor(animT * 0.8 + s * 2) % 2; break;
       case 'hide': special = 'hide'; break;
-      case 'table': case 'dresser': pose = 'idle'; frame = Math.floor(animT / 1.15 + cat.seed * 2) % 2; break;
-      case 'table_play': case 'dresser_play': pose = 'play'; frame = Math.floor(animT * 7.5 + cat.seed * 2) % 2; break;
-      case 'scratch': pose = 'scratch'; frame = Math.floor(animT * 9 + cat.seed * 2) % 2; break;
-      case 'eat': pose = 'eat'; frame = Math.floor(animT * 6.5 + cat.seed * 2) % 2; break;
-      default: pose = 'idle'; frame = Math.floor(animT / 1.1 + cat.seed * 2) % 2; break;
+      case 'table': case 'dresser': pose = 'idle'; frame = Math.floor(animT / 1.15 + s * 2) % 2; break;
+      case 'table_play': case 'dresser_play': pose = 'play'; frame = Math.floor(animT * 7.5 + s * 2) % 4; break;
+      case 'scratch': pose = 'scratch'; frame = Math.floor(animT * 9 + s * 2) % 4; break;
+      case 'eat': pose = 'eat'; frame = Math.floor(animT * 6.5 + s * 2) % 2; break;
+      case 'friend': pose = 'interact'; frame = Math.floor(animT * 2.4 + s * 2) % 2; break;
+      default:
+        if (cat.micro === 'sit') { pose = 'sit'; frame = Math.floor(animT * 1.15 + s * 2) % 4; }
+        else if (cat.micro === 'groom') { pose = 'groom'; frame = Math.floor(animT * 5 + s * 2) % 4; }
+        else if (cat.micro === 'stretch') { pose = 'stretch'; frame = Math.floor(animT * 2.4 + s * 2) % 2; }
+        else if (cat.micro === 'interact') { pose = 'interact'; frame = Math.floor(animT * 2.2 + s * 2) % 2; }
+        else {
+          const cyc = Math.floor(animT / 1.1 + s * 2) % 7;
+          pose = 'idle'; frame = cyc === 5 ? 2 : cyc === 6 ? 3 : cyc % 2;
+        }
+        break;
     }
   }
   return { pose, frame, dir, z, special };
 }
 function catSprite(cat, vis) {
-  const sp = sprites[cat.paletteId];
+  const sp = sprites[cat.id];
   if (vis.special === 'sleep') return sp.sleep[vis.frame % 2];
   if (vis.special === 'sleepLeft') return sp.sleepLeft[vis.frame % 2];
-  if (vis.pose === 'jump') return sp.jump[vis.dir];
   const set = sp[vis.pose] || sp.idle;
   const frames = set[vis.frame % set.length] || set[0];
   return frames[vis.dir] || frames[0];
@@ -490,37 +636,17 @@ function drawCat(ctx2, cat, animT) {
   const vis = catVisual(cat, animT);
   if (vis.special === 'hide') return;
   const onSurface = cat.surface !== 'floor';
-  drawCatShadow(ctx2, cat.x, cat.y, 11.5, 5.4, vis.z > 0.2 ? 0.13 : onSurface ? 0.17 : 0.2);
+  drawCatShadow(ctx2, cat.x, cat.y, 12.5, 5.6, vis.z > 0.2 ? 0.13 : onSurface ? 0.17 : 0.2);
   const spr = catSprite(cat, vis);
   const lift = vis.z * 0.72;
-  const bob = cat.state === 'idle' ? 0 : 0;
+  const bob = 0;
   ctx2.globalAlpha = 1;
   ctx2.drawImage(spr, Math.round(cat.x - 16), Math.round(cat.y - 16 - lift + bob), 32, 32);
 }
 
 function drawHiddenPeek(ctx2, cat, animT) {
-  const pal = PALETTE_FOR(cat.paletteId);
-  const cx = 107.6, cy = 188;
-  const blink = (Math.sin(animT * 1.7 + cat.seed * 6) > 0.955);
-  ctx2.save(); ctx2.beginPath(); ctx2.rect(108, 179, 12, 18); ctx2.clip();
-  // shadow / outline + head emerging from under the sofa edge
-  ctx2.fillStyle = 'rgba(22,15,10,.28)'; ctx2.fillRect(108, 194, 8, 2);
-  pEllipse(ctx2, cx + 1.4, cy, 7.5, 6.5, pal.outline);
-  pEllipse(ctx2, cx + 1.4, cy - 0.2, 6.5, 5.5, pal.shade);
-  pEllipse(ctx2, cx + 1.1, cy - 0.7, 5.8, 4.8, pal.base);
-  pEllipse(ctx2, cx + 0.4, cy - 2.2, 3.2, 1.6, pal.light);
-  if (pal.id === 'luna') pEllipse(ctx2, cx - 0.2, cy + 1.8, 2.4, 1.5, pal.patch);
-  if (pal.id === 'mochi') pEllipse(ctx2, cx + 3.6, cy + 1.2, 2.2, 2.6, pal.white);
-  // eyes peeking out toward the room
-  if (blink) {
-    ctx2.fillStyle = pal.outline; ctx2.fillRect(109, 185, 3, 1); ctx2.fillRect(109, 190, 3, 1);
-  } else {
-    ctx2.fillStyle = pal.eye; ctx2.fillRect(110, 184, 2, 2); ctx2.fillRect(110, 190, 2, 2);
-    ctx2.fillStyle = pal.eyeDark; ctx2.fillRect(111, 185, 1, 1); ctx2.fillRect(111, 191, 1, 1);
-    ctx2.fillStyle = '#fffdf5'; ctx2.fillRect(110, 184, 1, 1); ctx2.fillRect(110, 190, 1, 1);
-  }
-  ctx2.fillStyle = pal.nose; ctx2.fillRect(113, 187, 2, 2);
-  ctx2.fillStyle = pal.whisker; ctx2.fillRect(114, 186, 2, 1); ctx2.fillRect(114, 190, 2, 1);
+  ctx2.save(); ctx2.beginPath(); ctx2.rect(108, 178, 12, 20); ctx2.clip();
+  drawHiddenPeekSprite(ctx2, cat.genome, animT);
   ctx2.restore();
 }
 
@@ -827,6 +953,7 @@ function frame(now) {
     if (saveAcc >= 5) { saveAcc = 0; saveState(); }
   }
   drawScene(animT);
+  if (gatoteca.open) drawGatotecaPreview(animT);
   requestAnimationFrame(frame);
 }
 
@@ -837,6 +964,18 @@ function onKeyDown(ev) {
   if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
   if (ev.repeat) return;
   const key = ev.key;
+  if (gatoteca.open) {
+    if (key === 'Escape') { ev.preventDefault(); closeGatoteca(); return; }
+    if (key === 'Tab') {
+      const items = [...gatotecaEl.querySelectorAll('button:not([disabled])')];
+      if (items.length) {
+        const i = items.indexOf(document.activeElement);
+        if (ev.shiftKey && i <= 0) { ev.preventDefault(); items[items.length - 1].focus(); }
+        else if (!ev.shiftKey && (i === -1 || i === items.length - 1)) { ev.preventDefault(); items[0].focus(); }
+      }
+    }
+    return;
+  }
   if (key === ' ' || ev.code === 'Space') { ev.preventDefault(); SFX.unlock(); setPaused(!game.paused); return; }
   if (key === 'Escape') {
     if (game.paused) setPaused(false);
@@ -858,6 +997,7 @@ function onKeyDown(ev) {
 function init() {
   const restored = restoreState();
   buildCatCards();
+  initGatoteca();
   syncSoundButton(); syncZonesButton();
   refreshCatCards(true); refreshSelected(true); updateHeader(); renderMissions();
   hintText.textContent = defaultHint(); hintTimer = 0;

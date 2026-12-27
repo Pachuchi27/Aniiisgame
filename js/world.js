@@ -4,8 +4,8 @@ import { HOTSPOTS, HIDE } from './art.js';
 export const BASE_DECAY = { energia: 0.16, juego: 0.20, carino: 0.14, comida: 0.22 };
 export const NEED_KEYS = ['energia', 'juego', 'carino', 'comida'];
 
-export const ACT_DUR = { sofa_sleep: 26, rug_rest: 16, hide: 7.5, table: 5.6, table_play: 6.6, dresser: 6.6, dresser_play: 7.6, scratch: 4.2, eat: 4.8 };
-const ACT_STATE = { sofa_sleep: 'sleep', rug_rest: 'rest', hide: 'hide', table: 'table', table_play: 'table_play', dresser: 'dresser', dresser_play: 'dresser_play', scratch: 'scratch', eat: 'eat' };
+export const ACT_DUR = { sofa_sleep: 26, rug_rest: 16, hide: 7.5, table: 5.6, table_play: 6.6, dresser: 6.6, dresser_play: 7.6, scratch: 4.2, eat: 4.8, friend: 2.6 };
+const ACT_STATE = { sofa_sleep: 'sleep', rug_rest: 'rest', hide: 'hide', table: 'table', table_play: 'table_play', dresser: 'dresser', dresser_play: 'dresser_play', scratch: 'scratch', eat: 'eat', friend: 'friend' };
 const ACT_FACE = { table: 1, table_play: 2, dresser: 1, dresser_play: 2, eat: 0, scratch: 2 };
 const ACTION_MISSIONS = {
   sofa_sleep: ['sofa_sleep'], rug_rest: ['rug'], hide: ['hide'], table: ['table'], table_play: ['table', 'tray'],
@@ -137,12 +137,13 @@ const nearestPoint = (list, x, y) => {
 /* ---------------- cats ---------------- */
 export function createCat(def, start) {
   return {
-    id: def.id, name: def.name, trait: def.trait, paletteId: def.paletteId, needs: { ...def.needs },
+    id: def.id, name: def.name, trait: def.trait, genome: def.genome, needs: { ...def.needs },
     x: start.x, y: start.y, surface: start.surface || 'floor', facing: start.facing ?? 1,
     state: start.state || 'idle', action: start.action || null, actionTime: 0, actionMax: start.actionMax || 0,
     steps: [], step: null, pending: null, auto: false, idleTimer: start.idleTimer ?? (3 + Math.random() * 3),
     hidden: false, hopZ: 0, walkPhase: Math.random(), petFlash: 0, zzzTimer: 0.4 + Math.random() * 0.8, fxTimer: 0.2 + Math.random() * 0.4,
     wantPetsTimer: 2 + Math.random() * 4, seed: Math.random(),
+    micro: null, microTime: 0, microTimer: 2 + Math.random() * 4, friendId: null, greeted: false,
   };
 }
 
@@ -161,7 +162,7 @@ function buildPlan(cat, hs) {
     curX = dp[0]; curY = dp[1];
   }
   const act = hs.act, target = hs.target;
-  if (act === 'eat' || act === 'rug_rest') {
+  if (act === 'eat' || act === 'rug_rest' || act === 'friend') {
     const path = findPath(curX, curY, target.x, target.y);
     if (Math.hypot(path[0][0] - curX, path[0][1] - curY) < 14) path[0] = [curX, curY];
     else path.unshift([curX, curY]);
@@ -186,6 +187,7 @@ export function orderCat(game, cat, hs, opts = {}) {
   cat.steps = buildPlan(cat, hs);
   cat.step = null; cat.pending = hs; cat.state = 'move'; cat.action = null; cat.actionTime = 0; cat.hopZ = 0;
   cat.auto = !!opts.auto; cat.walkPhase = 0;
+  cat.micro = null; cat.microTime = 0;
   // A hidden cat stays hidden (drawn as a peek under the sofa) until its first walk step starts.
   if (!cat.hidden) cat.hidden = false;
   return true;
@@ -194,7 +196,7 @@ export function orderCat(game, cat, hs, opts = {}) {
 function stepPoints(cat) {
   const s = cat.step;
   if (!s) { cat.petFlash = Math.max(0, cat.petFlash); return; }
-  const speed = s.speed || (cat.auto ? 44 : 56);
+  const speed = s.speed || (cat.auto ? 46 : 68);
   if (s.type === 'walk') {
     let budget = speed * 0.016;
     let left = budget;
@@ -262,6 +264,11 @@ function startAction(cat, game, hs) {
   cat.action = act; cat.actionTime = 0; cat.actionMax = ACT_DUR[act] || 6;
   cat.state = ACT_STATE[act] || 'idle';
   if (ACT_FACE[act] !== undefined) cat.facing = ACT_FACE[act];
+  if (act === 'friend') {
+    cat.friendId = hs.friendId ?? null; cat.greeted = false;
+    const f = game.cats.find(o => o.id === cat.friendId);
+    if (f) { const dx = f.x - cat.x, dy = f.y - cat.y; if (Math.hypot(dx, dy) > 1) cat.facing = dirFrom(dx, dy, cat.facing); }
+  }
   if (act === 'hide') cat.hidden = true;
   cat.fxTimer = 0.15; cat.zzzTimer = 0.6;
   for (const m of (ACTION_MISSIONS[act] || [])) game.onMission(m, cat);
@@ -270,7 +277,7 @@ function startAction(cat, game, hs) {
 
 export function finishAction(cat, game) {
   const st = cat.state;
-  cat.action = null; cat.actionTime = 0; cat.pending = null;
+  cat.action = null; cat.actionTime = 0; cat.pending = null; cat.friendId = null; cat.greeted = false;
   if (st === 'hide') {
     cat.hidden = false; cat.surface = 'floor'; cat.state = 'move'; cat.step = null; cat.hopZ = 0;
     cat.steps = [{ type: 'walk', points: [[HIDE.approach.x, HIDE.approach.y]], toSurface: 'floor', speed: 64 }];
@@ -336,6 +343,14 @@ function updateAction(cat, game, dt) {
       if (cat.fxTimer <= 0) { cat.fxTimer = 0.38; if (game.eatFx) game.eatFx(cat); }
       if ((t > 1.3 && n.comida >= 99.3) || cat.actionTime > cat.actionMax) done = true;
       break;
+    case 'friend': {
+      rate = { energia: 0.06, juego: 1.0, carino: 1.5, comida: 0.05 };
+      const f = game.cats.find(o => o.id === cat.friendId);
+      if (f) { const dx = f.x - cat.x, dy = f.y - cat.y; if (Math.hypot(dx, dy) > 2) cat.facing = dirFrom(dx, dy, cat.facing); }
+      if (t > 0.45 && !cat.greeted && game.bubble) { cat.greeted = true; game.bubble(cat, Math.random() < 0.5 ? 'MRRR?' : 'MIAU'); }
+      if (cat.actionTime > cat.actionMax) done = true;
+      break;
+    }
   }
   if (rate) for (const k of NEED_KEYS) n[k] = clampNeed(n[k] + rate[k] * dt);
   if (done) finishAction(cat, game);
@@ -358,6 +373,10 @@ function chooseAuto(cat, game) {
   if (n.comida < 36) add('hs', 7, 'eat');
   if (n.energia < 44) { add('hs', 4, 'sofa_sleep'); add('hs', 2.5, 'chaise'); add('hs', 2.5, 'rug'); }
   if (n.juego < 44) { add('hs', 3.5, 'scratch'); add('hs', 3, 'table'); add('hs', 2.2, 'dresser'); add('hs', 3, 'hide'); }
+  if (cat.surface === 'floor') {
+    const friend = game.cats.find(o => o !== cat && !o.hidden && o.surface === 'floor' && o.state === 'idle' && !o.micro && Math.hypot(o.x - cat.x, o.y - cat.y) < 115);
+    if (friend) add('friend', 1.25, friend.id);
+  }
   if (cat.surface !== 'floor') add('dismount', 2.4, null);
   else {
     add('wander', 1.6, null);
@@ -369,6 +388,7 @@ function chooseAuto(cat, game) {
     for (const o of opts) { r -= o.weight; if (r <= 0) { pick = o; break; } }
     opts.splice(opts.indexOf(pick), 1);
     if (pick.kind === 'wander') { if (autoWander(cat, game)) return true; continue; }
+    if (pick.kind === 'friend') { if (autoFriend(cat, game, pick.id)) return true; continue; }
     if (pick.kind === 'dismount') { if (autoDismount(cat)) return true; continue; }
     if (pick.id === 'rug') {
       const base = game.hotspot('rug'); const pt = RUG_POINTS[Math.floor(Math.random() * RUG_POINTS.length)];
@@ -382,6 +402,43 @@ function chooseAuto(cat, game) {
   }
   cat.idleTimer = 1.5 + Math.random() * 2.5;
   return false;
+}
+
+/** Walk over to another floor cat and sniff/greet it. */
+function autoFriend(cat, game, friendId) {
+  const f = game.cats.find(o => o.id === friendId);
+  if (!f || f.hidden || f.surface !== 'floor' || f.state !== 'idle' || Math.hypot(f.x - cat.x, f.y - cat.y) > 135) return false;
+  const away = Math.atan2(cat.y - f.y, cat.x - f.x);
+  let ap = null;
+  for (const off of [0, 0.55, -0.55, 1.15, -1.15, 1.8, -1.8, 2.5, -2.5, Math.PI]) {
+    const x = f.x + Math.cos(away + off) * 19, y = f.y + Math.sin(away + off) * 19;
+    if (pointWalkable(x, y)) { ap = [x, y]; break; }
+  }
+  if (!ap) return false;
+  const pseudo = {
+    act: 'friend', label: `saludar a ${f.name}`, surface: 'floor',
+    target: { x: ap[0], y: ap[1] }, friendId: f.id,
+    hint: `Va a olisquear a ${f.name}.`,
+  };
+  orderCat(game, cat, pseudo, { auto: true });
+  return true;
+}
+
+/** Little personality pose while resting between orders: sit, groom, stretch or sniff a neighbour. */
+function startMicro(cat, game) {
+  const near = game.cats.find(o => o !== cat && !o.hidden && o.state === 'idle' && Math.hypot(o.x - cat.x, o.y - cat.y) < 38);
+  if (near && Math.random() < 0.55) {
+    const dx = near.x - cat.x, dy = near.y - cat.y;
+    if (Math.hypot(dx, dy) > 1.5) cat.facing = dirFrom(dx, dy, cat.facing);
+    cat.micro = 'interact'; cat.microTime = 1.8 + Math.random() * 0.6;
+    return;
+  }
+  const sleepy = cat.trait === 'Dormilona' || cat.needs.energia < 35;
+  const energetic = cat.trait === 'Juguetona';
+  const r = Math.random();
+  if (r < (sleepy ? 0.48 : 0.3)) { cat.micro = 'sit'; cat.microTime = 2.4 + Math.random() * 1.6; }
+  else if (r < (energetic ? 0.68 : 0.62)) { cat.micro = 'groom'; cat.microTime = 2.1 + Math.random() * 1.3; }
+  else { cat.micro = 'stretch'; cat.microTime = 1.5 + Math.random() * 0.8; }
 }
 
 /** Hop down from a raised surface (sofa, table, dresser) before wandering off. */
@@ -412,7 +469,7 @@ export function updateCat(game, cat, dt) {
   const dec = cat.state === 'hide' ? 0.5 : 1;
   for (const k of NEED_KEYS) cat.needs[k] = clampNeed(cat.needs[k] - BASE_DECAY[k] * dt * dec);
 
-  if (['sleep', 'rest', 'hide', 'table', 'table_play', 'dresser', 'dresser_play', 'scratch', 'eat'].includes(cat.state)) {
+  if (['sleep', 'rest', 'hide', 'table', 'table_play', 'dresser', 'dresser_play', 'scratch', 'eat', 'friend'].includes(cat.state)) {
     updateAction(cat, game, dt);
     // falling asleep on the job cancels a surface action if energy runs out? (needs are gently balanced, no forced interrupt)
     return;
@@ -433,11 +490,23 @@ export function updateCat(game, cat, dt) {
     return;
   }
   // idle
-  cat.idleTimer -= dt;
   cat.wantPetsTimer -= dt;
   if (cat.needs.carino < 32 && cat.wantPetsTimer <= 0) {
     cat.wantPetsTimer = 6 + Math.random() * 5;
     if (game.bubble) game.bubble(cat, 'MIMOS?');
   }
+  if (cat.micro) {
+    cat.microTime -= dt;
+    if (cat.microTime <= 0) {
+      cat.micro = null; cat.microTimer = 2.6 + Math.random() * 4.5;
+    } else if (cat.micro === 'interact') {
+      const near = game.cats.find(o => o !== cat && !o.hidden && Math.hypot(o.x - cat.x, o.y - cat.y) < 52);
+      if (near) { const dx = near.x - cat.x, dy = near.y - cat.y; if (Math.hypot(dx, dy) > 1.5) cat.facing = dirFrom(dx, dy, cat.facing); }
+    }
+    return;
+  }
+  cat.microTimer -= dt;
+  if (cat.microTimer <= 0) { startMicro(cat, game); return; }
+  cat.idleTimer -= dt;
   if (cat.idleTimer <= 0) chooseAuto(cat, game);
 }
