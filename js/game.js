@@ -597,7 +597,7 @@ function catVisual(cat, animT) {
       const speed = cat.step.speed || (cat.auto ? 46 : 68);
       const running = speed >= 66;
       pose = running ? 'run' : 'walk';
-      frame = Math.floor(cat.walkPhase * (running ? 1.35 : 1.1)) % 4;
+      frame = Math.floor(cat.walkPhase * (running ? 3.6 : 3.0)) % (running ? 8 : 12);
     }
   } else {
     const s = cat.seed;
